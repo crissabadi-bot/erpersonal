@@ -1400,26 +1400,87 @@ function doPost(e) {
     // =========================================================================
     // CRIPTOGRAFÍA LOCAL (PBKDF2 + AES-GCM) Y MIGRACIÓN DE DATOS
     // =========================================================================
+    function normalizeAccountId(rawId, rawName = '') {
+      const s = String(rawId || rawName || '').toLowerCase().trim();
+      if (s === 'efectivo' || s.includes('efectivo') || s.includes('dinero')) return 'efectivo';
+      if (s === 'mides' || s.includes('mides')) return 'mides';
+      if (s === 'tickets' || s.includes('ticket')) return 'tickets';
+      return String(rawId || ('acc_' + s.replace(/[^a-z0-9]+/g, '_')));
+    }
+
+    function normalizeWalletsMap(rawWallets, rawAccountDefs = []) {
+      const normalized = { efectivo: 0, mides: 0, tickets: 0 };
+
+      // Si viene como array de objetos [{id, name, balance}, ...]
+      if (Array.isArray(rawWallets)) {
+        rawWallets.forEach(w => {
+          if (!w) return;
+          const cid = normalizeAccountId(w.id, w.name);
+          const val = Number(w.balance ?? w.amount ?? w.saldo ?? 0);
+          normalized[cid] = isNaN(val) ? 0 : val;
+        });
+      } else if (rawWallets && typeof rawWallets === 'object') {
+        Object.entries(rawWallets).forEach(([k, v]) => {
+          const cid = normalizeAccountId(k);
+          const val = typeof v === 'object' && v !== null
+            ? Number(v.balance ?? v.amount ?? v.saldo ?? 0)
+            : Number(v ?? 0);
+          normalized[cid] = isNaN(val) ? 0 : val;
+        });
+      }
+
+      if (Array.isArray(rawAccountDefs)) {
+        rawAccountDefs.forEach(acc => {
+          if (!acc) return;
+          const cid = normalizeAccountId(acc.id, acc.name);
+          if (typeof normalized[cid] !== 'number') {
+            const val = Number(acc.balance ?? 0);
+            normalized[cid] = isNaN(val) ? 0 : val;
+          }
+        });
+      }
+
+      return normalized;
+    }
+
+    function normalizeAccountDefs(rawDefs) {
+      const baseDefaults = [
+        { id: 'efectivo', name: 'Dinero / Efectivo', scope: 'free' },
+        { id: 'mides', name: 'Tarjeta MIDES', scope: 'food' },
+        { id: 'tickets', name: 'Tickets Alimentación', scope: 'food' }
+      ];
+      if (!Array.isArray(rawDefs) || rawDefs.length === 0) return baseDefaults;
+
+      const map = new Map();
+      rawDefs.forEach(acc => {
+        if (!acc) return;
+        const cid = normalizeAccountId(acc.id, acc.name);
+        const scope = acc.scope || ((cid === 'mides' || cid === 'tickets') ? 'food' : 'free');
+        const name = acc.name || (cid === 'efectivo' ? 'Dinero / Efectivo' : cid === 'mides' ? 'Tarjeta MIDES' : cid === 'tickets' ? 'Tickets Alimentación' : cid);
+        map.set(cid, { id: cid, name, scope });
+      });
+      return Array.from(map.values());
+    }
+
     function migrateLoadedState(parsed) {
+      const mergedConfigs = { ...state.config, ...(parsed.config || {}) };
+      const normalizedDefs = normalizeAccountDefs(parsed.accountDefs || state.accountDefs);
+      const normalizedWallets = normalizeWalletsMap(parsed.wallets || state.wallets, normalizedDefs);
+
+      // Normalizar también el campo account de transacciones y reglas recurrentes
+      const normalizedTxs = Array.isArray(parsed.transactions)
+        ? parsed.transactions.map(t => ({ ...t, account: normalizeAccountId(t.account) }))
+        : state.transactions;
+
       state = {
         ...state,
         ...parsed,
-        wallets: { ...state.wallets, ...(parsed.wallets || {}) },
+        accountDefs: normalizedDefs,
+        wallets: normalizedWallets,
+        transactions: normalizedTxs,
         budgets: { ...state.budgets, ...(parsed.budgets || {}) },
-        config: { ...state.config, ...(parsed.config || {}) }
+        config: mergedConfigs
       };
-
-      // Garantizar integridad de accountDefs para compatibilidad hacia atrás
-      if (!Array.isArray(state.accountDefs) || state.accountDefs.length === 0) {
-        state.accountDefs = [
-          { id: 'efectivo', name: 'Dinero / Efectivo', scope: 'free' },
-          { id: 'mides', name: 'Tarjeta MIDES', scope: 'food' },
-          { id: 'tickets', name: 'Tickets Alimentación', scope: 'food' }
-        ];
-      }
-      state.accountDefs.forEach(acc => {
-        if (typeof state.wallets[acc.id] !== 'number') state.wallets[acc.id] = 0;
-      });
 
       // Garantizar categoryDefs sincronizadas con budgets existentes
       if (!Array.isArray(state.categoryDefs) || state.categoryDefs.length === 0) {
@@ -1436,6 +1497,11 @@ function doPost(e) {
           { id: 'rec_tickets', name: 'Acreditación Tickets', type: 'ingreso', amount: state.config.ticketAmount || 3000, freq: 'mensual', account: 'tickets', category: 'Comida', dayOfMonth: 5 },
           { id: 'rec_celular', name: 'Pago Celular', type: 'egreso', amount: state.config.celularAmount || 1100, freq: 'mensual', account: 'efectivo', category: 'Fijo', dayOfMonth: 10 }
         ];
+      } else {
+        state.recurringRules = state.recurringRules.map(r => ({
+          ...r,
+          account: normalizeAccountId(r.account)
+        }));
       }
     }
 
@@ -1609,6 +1675,8 @@ function doPost(e) {
 
       if (state.config.driveWebhookUrl) {
         pullFromGoogleDrive(false);
+      } else {
+        updateSyncBadge('local', 'Local');
       }
     }
 
@@ -3352,6 +3420,11 @@ function doPost(e) {
       const dot = document.getElementById('sync-dot');
       const lbl = document.getElementById('sync-label');
       if (!dot || !lbl) return;
+      if (!state.config.driveWebhookUrl) {
+        lbl.textContent = 'Local';
+        dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+        return;
+      }
       lbl.textContent = label;
       dot.className = 'w-2 h-2 rounded-full ' + (
         status === 'ok' ? 'bg-emerald-400' :
@@ -3374,14 +3447,18 @@ function doPost(e) {
         await pullFromGoogleDrive(true);
         await pushToGoogleDrive(false);
       } else {
-        showToast('URL limpiada.', 'info');
+        updateSyncBadge('local', 'Local');
+        showToast('URL limpiada. Modo Local activo.', 'info');
       }
     }
 
     async function pullFromGoogleDrive(manual = false) {
       const url = state.config.driveWebhookUrl;
       const pin = state.config.driveApiPin || '6991';
-      if (!url) return;
+      if (!url) {
+        updateSyncBadge('local', 'Local');
+        return;
+      }
       updateSyncBadge('saving', 'Sincronizando...');
       try {
         const res = await fetch(`${url}?pin=${encodeURIComponent(pin)}&t=${Date.now()}`, {
@@ -3391,10 +3468,22 @@ function doPost(e) {
         const json = await res.json();
         if (json.ok && json.data) {
           const cloud = json.data;
+          const cloudDefs = normalizeAccountDefs(cloud.accountDefs);
+          const cloudWallets = normalizeWalletsMap(cloud.wallets, cloudDefs);
+          const localWallets = normalizeWalletsMap(state.wallets, state.accountDefs);
+
+          const localTotal = Object.values(localWallets).reduce((s, v) => s + (Number(v) || 0), 0);
+          const cloudTotal = Object.values(cloudWallets).reduce((s, v) => s + (Number(v) || 0), 0);
           const cloudNewer = (cloud.updatedAt || 0) > (state.updatedAt || 0);
+
+          // Si el dispositivo local tiene saldo $0 (recién vinculado) y la nube tiene saldos reales, adoptar los de la nube
+          const useCloudWallets = (localTotal === 0 && cloudTotal > 0) || manual || cloudNewer;
+          const resolvedWallets = useCloudWallets ? { ...localWallets, ...cloudWallets } : { ...cloudWallets, ...localWallets };
+          const resolvedDefs = normalizeAccountDefs([...cloudDefs, ...state.accountDefs]);
 
           // Fusión inteligente por ID para nunca perder movimientos cargados offline
           const mergedTransactions = mergeArrayById(state.transactions, cloud.transactions)
+            .map(t => ({ ...t, account: normalizeAccountId(t.account) }))
             .sort((a, b) => String(b.date).localeCompare(String(a.date)));
           const mergedInventory = mergeArrayById(state.inventory, cloud.inventory);
           const mergedDebts = mergeArrayById(state.debts, cloud.debts);
@@ -3403,7 +3492,8 @@ function doPost(e) {
           const baseData = (manual || cloudNewer) ? cloud : state;
           migrateLoadedState({
             ...baseData,
-            wallets: cloudNewer ? cloud.wallets : state.wallets,
+            accountDefs: resolvedDefs,
+            wallets: resolvedWallets,
             transactions: mergedTransactions,
             inventory: mergedInventory,
             debts: mergedDebts,
@@ -3424,7 +3514,7 @@ function doPost(e) {
           updateSyncBadge('ok', 'Drive: Sincronizado');
           if (manual) {
             playSensorySound('success');
-            showToast('✓ Datos fusionados desde Google Drive.', 'success');
+            showToast('✓ Datos y saldos fusionados desde Google Drive.', 'success');
           }
         } else {
           updateSyncBadge('ok', 'Drive: Conectado');
@@ -3440,13 +3530,16 @@ function doPost(e) {
       const url = state.config.driveWebhookUrl;
       const pin = state.config.driveApiPin || '6991';
       if (!url) {
+        updateSyncBadge('local', 'Local');
         if (manual) showToast('Configurá primero la URL de Google Apps Script.', 'error');
         return;
       }
       updateSyncBadge('saving', 'Subiendo...');
       try {
-        // Omitir geminiApiKey en el respaldo en nube por seguridad
+        // Normalizar y omitir geminiApiKey en el respaldo en nube por seguridad
         const safeSnapshot = JSON.parse(JSON.stringify(state));
+        safeSnapshot.accountDefs = normalizeAccountDefs(safeSnapshot.accountDefs);
+        safeSnapshot.wallets = normalizeWalletsMap(safeSnapshot.wallets, safeSnapshot.accountDefs);
         if (safeSnapshot.config) safeSnapshot.config.geminiApiKey = '';
 
         const res = await fetch(url, {

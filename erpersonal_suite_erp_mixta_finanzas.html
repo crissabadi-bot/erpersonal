@@ -1,0 +1,3606 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ERPersonal · Suite ERP Mixta, Finanzas e Inventario</title>
+  <meta name="theme-color" content="#09090b" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ERPersonal" />
+  <link id="pwa-manifest-link" rel="manifest" href="" />
+  <link id="pwa-apple-icon" rel="apple-touch-icon" href="" />
+
+  <!-- Tipografías Google Fonts: Cinzel, Plus Jakarta Sans y JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#09090b',
+            onyx: '#121216',
+            cardbg: '#18181f',
+            bordo: {
+              DEFAULT: '#800020',
+              deep: '#5a0016',
+              light: '#a31638',
+              glow: 'rgba(128, 0, 32, 0.35)'
+            },
+            champagne: '#e2c792',
+          },
+          fontFamily: {
+            display: ['Cinzel', 'serif'],
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js para gráficos compactos -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root {
+      --bg-obsidian: #09090b;
+      --bg-onyx: #121216;
+      --bordo-primary: #800020;
+      --bordo-light: #a31638;
+      --champagne: #e2c792;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-obsidian);
+      color: #f4f4f5;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(128, 0, 32, 0.16) 0%, transparent 42%),
+        radial-gradient(circle at 88% 85%, rgba(128, 0, 32, 0.12) 0%, transparent 45%);
+    }
+
+    .font-display { font-family: 'Cinzel', serif; }
+    .font-mono-num { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+
+    .card-luxury {
+      background: linear-gradient(145deg, rgba(24, 24, 31, 0.95), rgba(14, 14, 18, 0.98));
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(12px);
+    }
+
+    .card-bordo {
+      background: linear-gradient(145deg, rgba(128, 0, 32, 0.25), rgba(18, 18, 22, 0.96));
+      border: 1px solid rgba(163, 22, 56, 0.45);
+      box-shadow: 0 12px 32px -12px rgba(128, 0, 32, 0.45);
+    }
+
+    .btn-glow-bordo {
+      background: linear-gradient(135deg, #800020 0%, #5a0016 100%);
+      border: 1px solid rgba(226, 199, 146, 0.28);
+      color: #ffffff;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 4px 15px rgba(128, 0, 32, 0.4);
+    }
+    .btn-glow-bordo:hover {
+      background: linear-gradient(135deg, #9a082c 0%, #6d001b 100%);
+      border-color: rgba(226, 199, 146, 0.55);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(163, 22, 56, 0.55);
+    }
+    .btn-glow-bordo:active { transform: scale(0.97); }
+
+    .btn-glow-subtle {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #e4e4e7;
+      transition: all 0.2s ease;
+    }
+    .btn-glow-subtle:hover {
+      background: rgba(128, 0, 32, 0.22);
+      border-color: rgba(163, 22, 56, 0.5);
+      color: #ffffff;
+    }
+    .btn-glow-subtle:active { transform: scale(0.97); }
+
+    .slicer-pill {
+      transition: all 0.18s ease;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .slicer-pill.active {
+      background: linear-gradient(135deg, #800020, #5a0016);
+      border-color: #e2c792;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(128, 0, 32, 0.5);
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #800020; }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in { animation: fadeSlideUp 0.25s ease-out forwards; }
+
+    @keyframes dopaminePulse {
+      0% { box-shadow: 0 0 0 0 rgba(226, 199, 146, 0.7); }
+      70% { box-shadow: 0 0 0 12px rgba(226, 199, 146, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(226, 199, 146, 0); }
+    }
+    .dopamine-flash { animation: dopaminePulse 0.65s ease-out; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-bordo selection:text-white">
+
+  <!-- ===================================================================== -->
+  <!-- PANTALLA DE BLOQUEO Y BÓVEDA CIFRADA (PBKDF2 + AES-GCM 256-BIT)       -->
+  <!-- ===================================================================== -->
+  <div id="lock-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-obsidian/95 backdrop-blur-xl">
+    <div class="card-bordo rounded-3xl max-w-md w-full p-7 sm:p-9 text-center animate-in">
+      <div class="w-16 h-16 mx-auto mb-5 rounded-2xl bg-gradient-to-br from-bordo to-bordo-deep border border-champagne/40 flex items-center justify-center shadow-lg">
+        <svg class="w-8 h-8 text-champagne" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+        </svg>
+      </div>
+      <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-wider text-white mb-1">
+        ER<span class="text-bordo-light">Personal</span>
+      </h1>
+      <p class="text-xs sm:text-sm text-slate-400 mb-6">
+        ERP Mixto Personal · Finanzas, Stock Ideal y Metas
+      </p>
+
+      <div id="lock-form-container" class="space-y-4 text-left"></div>
+
+      <p id="lock-error" class="hidden mt-3 text-xs text-rose-400 font-medium"></p>
+      <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-500">
+        <span>AES-GCM 256-bit Local</span>
+        <span>Recuperación Maestra Activa</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- CONTENEDOR PRINCIPAL DE LA SUITE ERPERSONAL                           -->
+  <!-- ===================================================================== -->
+  <div id="app-shell" class="hidden flex-1 flex flex-col pb-12">
+
+    <!-- BARRA SUPERIOR (HEADER) -->
+    <header class="sticky top-0 z-30 bg-obsidian/92 backdrop-blur-md border-b border-white/10">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+        <!-- Marca + Indicador Salud del Hogar (TDAH Dopamina Visual) -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-br from-bordo to-bordo-deep border border-champagne/35 flex items-center justify-center shadow">
+            <span class="font-display font-bold text-champagne text-sm">ER</span>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-display font-bold text-base sm:text-lg tracking-wide text-white truncate">ER<span class="text-bordo-light">Personal</span></span>
+              <span id="health-score-pill" title="Índice de Salud Financiera y Stock Indispensable" class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono-num text-[10px] font-bold">
+                Salud 100%
+              </span>
+            </div>
+            <div class="w-28 sm:w-36 h-1 bg-white/10 rounded-full overflow-hidden mt-1">
+              <div id="health-score-bar" class="bg-gradient-to-r from-bordo-light via-champagne to-emerald-400 h-full transition-all duration-500" style="width: 100%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Navegación Desktop -->
+        <nav class="hidden lg:flex items-center gap-1.5 bg-onyx/90 p-1.5 rounded-2xl border border-white/10">
+          <button onclick="switchModule('cajapp')" id="nav-desk-cajapp" class="px-4 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all cursor-pointer">
+            CAJAPP · Finanzas
+          </button>
+          <button onclick="switchModule('inventapp')" id="nav-desk-inventapp" class="px-4 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all cursor-pointer">
+            INVENTAPP · Stock
+          </button>
+          <button onclick="switchModule('wishlist')" id="nav-desk-wishlist" class="px-4 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all cursor-pointer">
+            WISHLIST · Metas
+          </button>
+        </nav>
+
+        <!-- Acciones Globales -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <!-- Botón Instalar PWA -->
+          <button id="btn-install-pwa" onclick="triggerInstallPWA()" title="Instalar ERPersonal" class="hidden btn-glow-bordo px-2.5 py-2 rounded-xl text-xs font-bold items-center gap-1 cursor-pointer">
+            <span>↓ App</span>
+          </button>
+
+          <!-- Toggle Sonido Sensorial TDAH -->
+          <button id="btn-sound-toggle" onclick="toggleSoundEffects()" title="Activar / Silenciar efectos sonoros" class="btn-glow-subtle p-2 rounded-xl text-xs cursor-pointer">
+            <span id="sound-icon">🔊</span>
+          </button>
+
+          <!-- Centro de Alertas -->
+          <button onclick="toggleAlertsDrawer()" title="Centro de Alertas Inteligentes" class="relative btn-glow-subtle p-2 rounded-xl cursor-pointer">
+            <svg class="w-4 h-4 text-champagne" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
+            </svg>
+            <span id="alerts-badge-count" class="hidden absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+          </button>
+
+          <!-- Estado Sync + Drive -->
+          <button onclick="openDriveModal()" title="Respaldo y Google Drive" class="btn-glow-subtle px-2.5 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 cursor-pointer">
+            <span id="sync-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+            <span id="sync-label" class="hidden md:inline text-[11px] text-slate-300">Local</span>
+          </button>
+
+          <!-- Parametrización ERP Mixto -->
+          <button onclick="openMasterConfigModal()" title="Parametrización ERP Mixto (Cuentas, Categorías, IA, Clave)" class="btn-glow-subtle p-2 rounded-xl cursor-pointer">
+            <svg class="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 011.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.56.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.893.149c-.425.07-.765.383-.93.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 01-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.397.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c-.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 01-.12-1.45l.527-.737c.25-.35.273-.806.108-1.204-.165-.397-.505-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.107-1.204l-.527-.738a1.125 1.125 0 01.12-1.45l.773-.773a1.125 1.125 0 011.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </button>
+
+          <!-- Bloquear -->
+          <button onclick="lockApp()" title="Bloquear ERP" class="btn-glow-bordo p-2 rounded-xl cursor-pointer">
+            <svg class="w-4 h-4 text-champagne" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- BARRA DE MÓDULOS EN MÓVIL (ARRIBA PARA EVITAR INSIGNIA INFERIOR DE NETLIFY) -->
+    <nav class="lg:hidden sticky top-16 z-20 bg-obsidian/95 backdrop-blur-lg border-b border-white/15 px-3 py-2 flex items-center justify-around gap-1.5">
+      <button onclick="switchModule('cajapp')" id="nav-mob-cajapp" class="flex-1 py-2 rounded-xl text-xs font-bold text-center transition-all cursor-pointer">
+        CAJAPP
+      </button>
+      <button onclick="switchModule('inventapp')" id="nav-mob-inventapp" class="flex-1 py-2 rounded-xl text-xs font-bold text-center transition-all cursor-pointer">
+        INVENTAPP
+      </button>
+      <button onclick="switchModule('wishlist')" id="nav-mob-wishlist" class="flex-1 py-2 rounded-xl text-xs font-bold text-center transition-all cursor-pointer">
+        WISHLIST
+      </button>
+    </nav>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 pt-5 space-y-6">
+
+      <!-- BANDEJA DE ALERTAS INTELIGENTES (AUTOMÁTICAS PREVENTIVAS) -->
+      <section id="smart-alerts-banner" class="hidden card-bordo rounded-2xl p-4 space-y-2.5 animate-in">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+            <h3 class="font-display text-xs sm:text-sm font-bold text-champagne uppercase tracking-wider">Centro de Control & Alertas Preventivas</h3>
+          </div>
+          <button onclick="toggleAlertsDrawer()" class="text-xs text-slate-400 hover:text-white cursor-pointer">Ocultar ▲</button>
+        </div>
+        <div id="smart-alerts-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs"></div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- MÓDULO 1: CAJAPP (GESTIÓN FINANCIERA, BILLETERAS Y DOBLE PROYECCIÓN)-->
+      <!-- =================================================================== -->
+      <section id="module-cajapp" class="space-y-6 animate-in">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="font-display text-xl sm:text-2xl font-bold text-white tracking-wide">CAJAPP · Control Financiero</h2>
+            <p class="text-xs text-slate-400">Billeteras parametrizables, asientos de arqueo, recurrentes y proyección diaria dual</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="month" id="cajapp-month-filter" onchange="renderCajapp()" class="bg-onyx border border-white/15 rounded-xl px-3 py-2 text-xs font-mono-num text-white focus:border-bordo-light focus:outline-none" />
+            <button onclick="openTransferModal()" class="btn-glow-subtle px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer">
+              ⇄ Transferir
+            </button>
+            <button onclick="openMasterConfigModal('accounts')" class="btn-glow-subtle px-3 py-2 rounded-xl text-xs font-semibold text-champagne cursor-pointer">
+              + Cuenta / Recurrente
+            </button>
+          </div>
+        </div>
+
+        <!-- TARJETAS DINÁMICAS DE BILLETERAS + DEUDAS -->
+        <div id="cajapp-wallets-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+        <!-- DOBLE INDICADOR DIARIO SEPARADO (EFECTIVO LIBRE VS ALIMENTACIÓN) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Indicador 1: Efectivo Libre -->
+          <div class="card-luxury rounded-2xl p-4 sm:p-5 border-l-4 border-l-emerald-500 flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold">Cupo Diario Efectivo Libre</span>
+                <p id="cajapp-daily-free" class="font-mono-num text-2xl sm:text-3xl font-bold text-white mt-1">$ 0 / día</p>
+              </div>
+              <span id="cajapp-days-left-badge" class="px-2.5 py-1 rounded-lg bg-white/5 text-slate-300 font-mono-num text-[11px]">0 días</span>
+            </div>
+            <div class="flex flex-wrap items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-white/10 gap-2">
+              <span>Disponible libre: <strong id="cajapp-free-pool" class="text-white font-mono-num">$ 0</strong></span>
+              <span>Provisión Fijos/Deuda: <strong id="cajapp-reserved-fijos" class="text-amber-300 font-mono-num">$ 0</strong></span>
+            </div>
+          </div>
+
+          <!-- Indicador 2: Alimentación (MIDES + Tickets) -->
+          <div class="card-luxury rounded-2xl p-4 sm:p-5 border-l-4 border-l-sky-400 flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[11px] uppercase tracking-wider text-sky-300 font-bold">Cupo Diario Alimentación (MIDES/Tickets)</span>
+                <p id="cajapp-daily-food" class="font-mono-num text-2xl sm:text-3xl font-bold text-white mt-1">$ 0 / día</p>
+              </div>
+              <span id="cajapp-burn-badge" class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-200 text-[11px] font-semibold">Ritmo Normal</span>
+            </div>
+            <div class="flex flex-wrap items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-white/10 gap-2">
+              <span>Saldo Alimentos: <strong id="cajapp-food-pool" class="text-white font-mono-num">$ 0</strong></span>
+              <span>Reposición Stock Est.: <strong id="cajapp-restock-est" class="text-rose-300 font-mono-num">$ 0</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- RESUMEN DE FLUJO DEL MES + ACCESOS RÁPIDOS -->
+        <div class="card-luxury rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-6">
+            <div>
+              <span class="text-[10px] text-slate-400 uppercase tracking-wider">Ingresos Mes</span>
+              <p id="cajapp-month-in" class="font-mono-num text-base sm:text-lg font-bold text-emerald-400">$ 0</p>
+            </div>
+            <div>
+              <span class="text-[10px] text-slate-400 uppercase tracking-wider">Egresos Mes</span>
+              <p id="cajapp-month-out" class="font-mono-num text-base sm:text-lg font-bold text-rose-400">$ 0</p>
+            </div>
+            <div>
+              <span class="text-[10px] text-slate-400 uppercase tracking-wider">Resultado Neto</span>
+              <p id="cajapp-month-net" class="font-mono-num text-base sm:text-lg font-bold text-champagne">$ 0</p>
+            </div>
+          </div>
+
+          <!-- Botones de Acción Rápida 1-Toque (TDAH Frictionless) -->
+          <div id="quick-recurring-bar" class="flex flex-wrap items-center gap-2"></div>
+        </div>
+
+        <!-- FORMULARIO REGISTRO + TOPES Y GRÁFICO COLAPSABLE -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 card-luxury rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+              <h3 class="font-display text-base font-bold text-white">Registrar Movimiento</h3>
+              <button type="button" onclick="switchModule('inventapp'); document.getElementById('ticket-scan-input').click();" class="text-[11px] px-2.5 py-1 rounded-lg bg-bordo/35 border border-champagne/30 text-champagne hover:bg-bordo cursor-pointer">
+                📷 Escanear Ticket IA
+              </button>
+            </div>
+
+            <form id="form-cajapp-tx" onsubmit="handleAddTransaction(event)" class="space-y-3">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Tipo</label>
+                  <select id="tx-type" onchange="enforceCajappRules()" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:border-bordo-light focus:outline-none">
+                    <option value="egreso">Gasto / Egreso (-)</option>
+                    <option value="ingreso">Ingreso / Recarga (+)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Fecha</label>
+                  <input type="date" id="tx-date" required class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs font-mono-num text-white focus:border-bordo-light focus:outline-none" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Monto ($ UYU)</label>
+                  <input type="number" id="tx-amount" min="1" step="any" required placeholder="Ej. 450" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs font-mono-num text-white focus:border-bordo-light focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Categoría</label>
+                  <select id="tx-category" onchange="enforceCajappRules()" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:border-bordo-light focus:outline-none"></select>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Billetera / Medio de Pago</label>
+                <select id="tx-account" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:border-bordo-light focus:outline-none"></select>
+                <p id="tx-rule-hint" class="hidden text-[11px] text-amber-300 mt-1">
+                  * Categoría no alimentaria: solo se habilitan cuentas de Uso Libre.
+                </p>
+              </div>
+
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Descripción / Comercio</label>
+                <input type="text" id="tx-desc" required placeholder="Ej. Surtido El Clon / Carga STM" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:border-bordo-light focus:outline-none" />
+              </div>
+
+              <button type="submit" class="w-full btn-glow-bordo py-2.5 rounded-xl text-xs font-bold tracking-wide cursor-pointer">
+                + Guardar Movimiento
+              </button>
+            </form>
+          </div>
+
+          <!-- Topes Mensuales + Gráfico Compacto -->
+          <div class="lg:col-span-7 space-y-4">
+            <div class="card-luxury rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h4 class="text-xs font-semibold text-white">Presupuestos / Topes por Categoría</h4>
+                <button onclick="openMasterConfigModal('categories')" class="text-[11px] text-champagne hover:underline cursor-pointer">Editar categorías y topes</button>
+              </div>
+              <div id="category-budgets-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"></div>
+            </div>
+
+            <details class="card-luxury rounded-2xl p-4" open>
+              <summary class="cursor-pointer text-xs font-semibold text-slate-300 flex items-center justify-between">
+                <span>Análisis Gráfico del Mes</span>
+                <span class="text-[10px] text-slate-500">Clic para plegar/desplegar</span>
+              </summary>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3">
+                <div class="h-40 relative"><canvas id="chart-cajapp-categories"></canvas></div>
+                <div class="h-40 relative"><canvas id="chart-cajapp-wallets"></canvas></div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <!-- TABLA DE MOVIMIENTOS CON EDICIÓN Y SLICERS -->
+        <div class="card-luxury rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h3 class="font-display text-base font-bold text-white">Libro Diario de Movimientos</h3>
+            <div class="flex flex-wrap items-center gap-1.5" id="cajapp-slicers"></div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-white/10 text-slate-400 text-[11px] uppercase">
+                  <th class="py-2.5 px-2.5">Fecha</th>
+                  <th class="py-2.5 px-2.5">Descripción</th>
+                  <th class="py-2.5 px-2.5">Categoría</th>
+                  <th class="py-2.5 px-2.5">Cuenta</th>
+                  <th class="py-2.5 px-2.5">Desglose</th>
+                  <th class="py-2.5 px-2.5 text-right">Monto</th>
+                  <th class="py-2.5 px-2.5 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="cajapp-tx-tbody" class="divide-y divide-white/5"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- MÓDULO 2: INVENTAPP (STOCK IDEAL 1P/2P/3P + ESCÁNER IA + WHATSAPP)  -->
+      <!-- =================================================================== -->
+      <section id="module-inventapp" class="hidden space-y-6 animate-in">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h2 class="font-display text-xl sm:text-2xl font-bold text-white tracking-wide">INVENTAPP · Stock Ideal & Reposición</h2>
+            <p class="text-xs text-slate-400">Metas dinámicas por hogar (1P / 2P / 3P), escaneo IA de tickets y consumo rápido</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Selector 3 Modos de Hogar -->
+            <div class="flex items-center bg-onyx border border-white/15 rounded-xl p-1">
+              <button onclick="setHouseholdSize(1)" id="btn-hh-1" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">1 Pers.</button>
+              <button onclick="setHouseholdSize(2)" id="btn-hh-2" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">2 Pers.</button>
+              <button onclick="setHouseholdSize(3)" id="btn-hh-3" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">3 Pers.</button>
+            </div>
+
+            <button onclick="loadManuscriptTemplate()" class="btn-glow-subtle px-3 py-2 rounded-xl text-xs font-semibold text-champagne cursor-pointer">
+              + Cargar Planilla (29 ítems)
+            </button>
+            <button onclick="openWhatsAppListModal()" class="btn-glow-bordo px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+              <span>Lista Súper / WhatsApp</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- KPIs de Inventario -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="card-luxury rounded-2xl p-4">
+            <span class="text-[11px] text-slate-400 uppercase">Cobertura Stock Ideal</span>
+            <p id="inv-kpi-coverage" class="font-mono-num text-2xl font-bold text-white mt-1">0%</p>
+            <p id="inv-kpi-units" class="text-[11px] text-slate-400 mt-1">Cubierto: 0 / Ideal: 0</p>
+          </div>
+          <div class="card-luxury rounded-2xl p-4">
+            <span class="text-[11px] text-slate-400 uppercase">Ítems con Faltante</span>
+            <p id="inv-kpi-missing-count" class="font-mono-num text-2xl font-bold text-amber-300 mt-1">0</p>
+            <p class="text-[11px] text-slate-400 mt-1">Por debajo del objetivo</p>
+          </div>
+          <div class="card-luxury rounded-2xl p-4">
+            <span class="text-[11px] text-slate-400 uppercase">Costo Reposición Est.</span>
+            <p id="inv-kpi-restock-cost" class="font-mono-num text-2xl font-bold text-rose-300 mt-1">$ 0</p>
+            <p class="text-[11px] text-slate-400 mt-1">Según precios ref.</p>
+          </div>
+          <div class="card-luxury rounded-2xl p-4">
+            <span class="text-[11px] text-slate-400 uppercase">Valor Stock Físico</span>
+            <p id="inv-kpi-stock-value" class="font-mono-num text-2xl font-bold text-emerald-400 mt-1">$ 0</p>
+            <p class="text-[11px] text-slate-400 mt-1">Mercadería en casa</p>
+          </div>
+        </div>
+
+        <!-- INGRESO MÚLTIPLE + ESCÁNER TICKET GEMINI IA -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 card-luxury rounded-2xl p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+              <div>
+                <h3 class="font-display text-base font-bold text-white">Ingreso Múltiple / Desglose de Ticket</h3>
+                <p class="text-[11px] text-slate-400">Escaneá una foto de tu ticket con IA o agregá ítems manualmente</p>
+              </div>
+              <div>
+                <input type="file" id="ticket-scan-input" accept="image/*" capture="environment" onchange="handleTicketImageUpload(event)" class="hidden" />
+                <button type="button" onclick="triggerTicketScanner()" id="btn-scan-ticket" class="btn-glow-bordo px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                  <span>📷 Escanear Ticket IA</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Estado del Escáner IA -->
+            <div id="ticket-scan-status" class="hidden bg-bordo/25 border border-champagne/40 rounded-xl p-3 text-xs text-champagne flex items-center justify-between">
+              <span id="ticket-scan-msg">Analizando ticket con Gemini IA...</span>
+              <span class="animate-spin">⏳</span>
+            </div>
+
+            <!-- Carga Manual Rápida al Lote -->
+            <div class="grid grid-cols-12 gap-2 items-end">
+              <div class="col-span-12 sm:col-span-5">
+                <label class="block text-[11px] text-slate-400 mb-1">Producto</label>
+                <input type="text" id="batch-item-name" list="inventory-datalist" placeholder="Ej. Arroz, Yerba, Huevos..." class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:border-bordo-light focus:outline-none" />
+                <datalist id="inventory-datalist"></datalist>
+              </div>
+              <div class="col-span-4 sm:col-span-2">
+                <label class="block text-[11px] text-slate-400 mb-1">Cant.</label>
+                <input type="number" id="batch-item-qty" min="0.1" step="any" value="1" class="w-full bg-obsidian border border-white/15 rounded-xl px-2.5 py-2 text-xs font-mono-num text-white" />
+              </div>
+              <div class="col-span-5 sm:col-span-3">
+                <label class="block text-[11px] text-slate-400 mb-1">Subtotal $</label>
+                <input type="number" id="batch-item-price" min="0" step="any" placeholder="0" class="w-full bg-obsidian border border-white/15 rounded-xl px-2.5 py-2 text-xs font-mono-num text-white" />
+              </div>
+              <div class="col-span-3 sm:col-span-2">
+                <button type="button" onclick="addItemToBatch()" class="w-full btn-glow-subtle py-2 rounded-xl text-xs font-bold text-champagne cursor-pointer">
+                  + Ítem
+                </button>
+              </div>
+            </div>
+
+            <!-- Borrador del Lote -->
+            <div id="batch-list-container" class="bg-obsidian/80 border border-white/10 rounded-xl p-3 space-y-2 max-h-60 overflow-y-auto">
+              <p class="text-xs text-slate-500 text-center py-4">Escaneá un ticket o agregá productos arriba...</p>
+            </div>
+
+            <!-- Imputación en CAJAPP -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-white/10">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Imputación CAJAPP (ítems tildados)</label>
+                <select id="batch-cajapp-mode" onchange="toggleBatchInvoiceSelect()" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs text-white">
+                  <option value="new_expense">Registrar Compra Nueva (descuenta saldo)</option>
+                  <option value="link_existing">Vincular a Gasto ya registrado (sin duplicar)</option>
+                </select>
+              </div>
+              <div id="batch-wallet-wrap">
+                <label class="block text-[11px] text-slate-400 mb-1">Cuenta a debitar</label>
+                <select id="batch-wallet" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs text-white"></select>
+              </div>
+              <div id="batch-invoice-wrap" class="hidden">
+                <label class="block text-[11px] text-slate-400 mb-1">Gasto existente en CAJAPP</label>
+                <select id="batch-existing-tx" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs text-white"></select>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2">
+              <span id="batch-summary-text" class="text-xs text-slate-300 font-mono-num">Total CAJAPP: $ 0</span>
+              <button type="button" onclick="processBatchCommit()" class="btn-glow-bordo px-5 py-2.5 rounded-xl text-xs font-bold cursor-pointer">
+                Confirmar Lote
+              </button>
+            </div>
+          </div>
+
+          <!-- Alta Rápida de Nuevo Ítem Ideal -->
+          <div class="lg:col-span-5 card-luxury rounded-2xl p-4 sm:p-5 space-y-3">
+            <div class="border-b border-white/10 pb-2.5">
+              <h3 class="font-display text-base font-bold text-white">Nuevo Ítem en Stock Ideal</h3>
+              <p class="text-[11px] text-slate-400">Configurá metas para 1P, 2P y 3P</p>
+            </div>
+
+            <form onsubmit="handleAddInventoryItem(event)" class="space-y-3">
+              <div class="grid grid-cols-3 gap-2">
+                <div class="col-span-2">
+                  <label class="block text-[11px] text-slate-400 mb-1">Producto</label>
+                  <input type="text" id="inv-new-name" required placeholder="Ej. Azúcar" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Unidad</label>
+                  <input type="text" id="inv-new-unit" value="UDS" placeholder="KG/PQT" class="w-full bg-obsidian border border-white/15 rounded-xl px-2.5 py-2 text-xs text-white uppercase" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Rubro</label>
+                  <select id="inv-new-cat" class="w-full bg-obsidian border border-white/15 rounded-xl px-2 py-2 text-xs text-white">
+                    <option value="Despensa">3 · Despensa</option>
+                    <option value="Comer">1 · Comer</option>
+                    <option value="Limpiar">2 · Limpiar</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Prioridad</label>
+                  <select id="inv-new-prio" class="w-full bg-obsidian border border-white/15 rounded-xl px-2 py-2 text-xs text-white">
+                    <option value="I">I · Indisp.</option>
+                    <option value="O">O · Ocasional</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Rotación</label>
+                  <select id="inv-new-rot" class="w-full bg-obsidian border border-white/15 rounded-xl px-2 py-2 text-xs text-white">
+                    <option value="A">A · Alta</option>
+                    <option value="B">B · Baja</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-4 gap-2">
+                <div>
+                  <label class="block text-[10px] text-slate-400 mb-1">Ideal 1P</label>
+                  <input type="number" id="inv-new-i1" min="0" step="any" value="1" class="w-full bg-obsidian border border-white/15 rounded-xl px-2 py-1.5 text-xs font-mono-num text-white" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-400 mb-1">Ideal 2P</label>
+                  <input type="number" id="inv-new-i2" min="0" step="any" value="2" class="w-full bg-obsidian border border-white/15 rounded-xl px-2 py-1.5 text-xs font-mono-num text-white" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-400 mb-1">Ideal 3P</label>
+                  <input type="number" id="inv-new-i3" min="0" step="any" value="3" class="w-full bg-obsidian border border-white/15 rounded-xl px-2 py-1.5 text-xs font-mono-num text-white" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-emerald-300 mb-1">Stock Real</label>
+                  <input type="number" id="inv-new-curr" min="0" step="any" value="0" class="w-full bg-obsidian border border-emerald-500/40 rounded-xl px-2 py-1.5 text-xs font-mono-num text-white" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Comercio</label>
+                  <input type="text" id="inv-new-sup" placeholder="CLON / TCHUY" class="w-full bg-obsidian border border-white/15 rounded-xl px-2.5 py-1.5 text-xs text-white uppercase" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Precio Ref. $</label>
+                  <input type="number" id="inv-new-cost" min="0" step="any" placeholder="0" class="w-full bg-obsidian border border-white/15 rounded-xl px-2.5 py-1.5 text-xs font-mono-num text-white" />
+                </div>
+              </div>
+
+              <button type="submit" class="w-full btn-glow-bordo py-2.5 rounded-xl text-xs font-bold cursor-pointer">
+                + Agregar al Inventario
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- PLANILLA RESPONSIVA DE STOCK IDEAL VS REAL -->
+        <div class="card-luxury rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-display text-base font-bold text-white">Planilla de Stock (Modo <span id="inv-active-mode-label" class="text-champagne">1P</span>)</h3>
+              <p class="text-[11px] text-slate-400">Usá -1 / +1 para consumo diario o tocá el ícono de lápiz para editar 1P/2P/3P</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5" id="inv-slicers">
+              <button onclick="setInvFilter('all')" data-filter="all" class="slicer-pill active px-3 py-1 rounded-full text-[11px] font-medium cursor-pointer">Todos</button>
+              <button onclick="setInvFilter('missing')" data-filter="missing" class="slicer-pill px-3 py-1 rounded-full text-[11px] font-medium cursor-pointer">Con Faltante</button>
+              <button onclick="setInvFilter('I')" data-filter="I" class="slicer-pill px-3 py-1 rounded-full text-[11px] font-medium cursor-pointer">Indispensables (I)</button>
+              <button onclick="setInvFilter('Comer')" data-filter="Comer" class="slicer-pill px-3 py-1 rounded-full text-[11px] font-medium cursor-pointer">1 · Comer</button>
+              <button onclick="setInvFilter('Limpiar')" data-filter="Limpiar" class="slicer-pill px-3 py-1 rounded-full text-[11px] font-medium cursor-pointer">2 · Limpiar</button>
+              <button onclick="setInvFilter('Despensa')" data-filter="Despensa" class="slicer-pill px-3 py-1 rounded-full text-[11px] font-medium cursor-pointer">3 · Despensa</button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-white/10 text-slate-400 text-[10px] uppercase">
+                  <th class="py-2.5 px-2">Producto</th>
+                  <th class="py-2.5 px-2 hidden sm:table-cell">Comercio / Matriz</th>
+                  <th class="py-2.5 px-2 text-center">Ideal Activo</th>
+                  <th class="py-2.5 px-2 text-center text-emerald-300">Stock Real</th>
+                  <th class="py-2.5 px-2 text-center">Dif.</th>
+                  <th class="py-2.5 px-2 text-right hidden md:table-cell">Precio Ref.</th>
+                  <th class="py-2.5 px-2 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="inv-tbody" class="divide-y divide-white/5"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- MÓDULO 3: WISHLIST (METAS, ALCANCÍA Y SIMULADOR INTEGRADO)          -->
+      <!-- =================================================================== -->
+      <section id="module-wishlist" class="hidden space-y-6 animate-in">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="font-display text-xl sm:text-2xl font-bold text-white tracking-wide">WISHLIST · Metas y Compras Planificadas</h2>
+            <p class="text-xs text-slate-400">Alcancía, luz verde condicionada a stock indispensable cubierto y simulador de cuotas</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-6 card-luxury rounded-2xl p-5 space-y-3.5">
+            <h3 class="font-display text-base font-bold text-white border-b border-white/10 pb-2.5">Agregar Deseo / Meta</h3>
+            <form onsubmit="handleAddWishItem(event)" class="space-y-3">
+              <div class="grid grid-cols-3 gap-3">
+                <div class="col-span-2">
+                  <label class="block text-[11px] text-slate-400 mb-1">Artículo / Objetivo</label>
+                  <input type="text" id="wish-name" required placeholder="Ej. Auriculares / Silla escritorio" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Prioridad</label>
+                  <select id="wish-priority" class="w-full bg-obsidian border border-white/15 rounded-xl px-2.5 py-2 text-xs text-white">
+                    <option value="Alta">Alta</option>
+                    <option value="Media" selected>Media</option>
+                    <option value="Baja">Baja</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Precio Objetivo ($)</label>
+                  <input type="number" id="wish-price" min="1" required placeholder="2500" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs font-mono-num text-white" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Ahorrado Inicial ($)</label>
+                  <input type="number" id="wish-saved" min="0" value="0" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs font-mono-num text-white" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Rubro</label>
+                  <select id="wish-category" class="w-full bg-obsidian border border-white/15 rounded-xl px-2.5 py-2 text-xs text-white">
+                    <option value="Tecnología">Tecnología</option>
+                    <option value="Hogar">Hogar</option>
+                    <option value="Indumentaria">Indumentaria</option>
+                    <option value="Estudio">Estudio</option>
+                    <option value="Ocio">Ocio</option>
+                  </select>
+                </div>
+              </div>
+              <button type="submit" class="w-full btn-glow-bordo py-2.5 rounded-xl text-xs font-bold cursor-pointer">
+                + Agregar a Wishlist
+              </button>
+            </form>
+          </div>
+
+          <div class="lg:col-span-6 card-luxury rounded-2xl p-5 space-y-3.5">
+            <h3 class="font-display text-base font-bold text-white border-b border-white/10 pb-2.5">Simulador Contado vs. Cuotas (UYU)</h3>
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Monto ($)</label>
+                <input type="number" id="sim-amount" value="4000" oninput="runWishlistSimulator()" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs font-mono-num text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Cuotas</label>
+                <input type="number" id="sim-installments" value="6" min="1" max="36" oninput="runWishlistSimulator()" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs font-mono-num text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Recargo (%)</label>
+                <input type="number" id="sim-interest" value="0" min="0" oninput="runWishlistSimulator()" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs font-mono-num text-white" />
+              </div>
+            </div>
+            <div id="sim-result-box" class="bg-onyx/90 border border-white/10 rounded-xl p-3.5 text-xs space-y-1.5"></div>
+          </div>
+        </div>
+
+        <div id="wishlist-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed top-20 right-4 z-50 hidden max-w-sm px-4 py-3 rounded-2xl shadow-2xl border text-xs font-medium animate-in"></div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: AJUSTAR SALDO CON ASIENTO DE ARQUEO AUTOMÁTICO                 -->
+  <!-- ===================================================================== -->
+  <div id="modal-edit-balance" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-luxury rounded-2xl max-w-sm w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+        <h4 id="edit-bal-title" class="font-display text-base font-bold text-white">Arqueo de Saldo</h4>
+        <button onclick="closeModal('modal-edit-balance')" class="text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <input type="hidden" id="edit-bal-account" />
+      <p class="text-[11px] text-slate-400">
+        Si el saldo real difiere del sistema, se generará automáticamente un asiento contable de <strong>Ajuste de Caja / Arqueo</strong> para mantener la conciliación exacta.
+      </p>
+      <div>
+        <label class="block text-xs text-slate-300 mb-1">Saldo Real Contado ($)</label>
+        <input type="number" id="edit-bal-amount" step="any" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-sm font-mono-num text-white" />
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('modal-edit-balance')" class="btn-glow-subtle px-4 py-2 rounded-xl text-xs cursor-pointer">Cancelar</button>
+        <button onclick="saveEditedBalance()" class="btn-glow-bordo px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">Registrar Arqueo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: EDITAR MOVIMIENTO EN CAJAPP                                    -->
+  <!-- ===================================================================== -->
+  <div id="modal-edit-tx" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <form onsubmit="saveEditedTransaction(event)" class="card-luxury rounded-2xl max-w-md w-full p-5 space-y-3.5">
+      <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+        <h4 class="font-display text-base font-bold text-white">Editar Movimiento</h4>
+        <button type="button" onclick="closeModal('modal-edit-tx')" class="text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <input type="hidden" id="edit-tx-id" />
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Tipo</label>
+          <select id="edit-tx-type" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs text-white">
+            <option value="egreso">Gasto (-)</option>
+            <option value="ingreso">Ingreso (+)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Fecha</label>
+          <input type="date" id="edit-tx-date" required class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs font-mono-num text-white" />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Monto ($)</label>
+          <input type="number" id="edit-tx-amount" min="1" step="any" required class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs font-mono-num text-white" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Categoría</label>
+          <select id="edit-tx-category" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs text-white"></select>
+        </div>
+      </div>
+      <div>
+        <label class="block text-[11px] text-slate-400 mb-1">Cuenta</label>
+        <select id="edit-tx-account" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs text-white"></select>
+      </div>
+      <div>
+        <label class="block text-[11px] text-slate-400 mb-1">Descripción</label>
+        <input type="text" id="edit-tx-desc" required class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs text-white" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modal-edit-tx')" class="btn-glow-subtle px-4 py-2 rounded-xl text-xs cursor-pointer">Cancelar</button>
+        <button type="submit" class="btn-glow-bordo px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">Guardar Cambios</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: EDITAR PRODUCTO INVENTAPP (1P / 2P / 3P)                       -->
+  <!-- ===================================================================== -->
+  <div id="modal-edit-inv" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <form onsubmit="saveEditedInventoryItem(event)" class="card-luxury rounded-2xl max-w-md w-full p-5 space-y-3.5">
+      <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+        <h4 class="font-display text-base font-bold text-white">Editar Producto y Metas 1P/2P/3P</h4>
+        <button type="button" onclick="closeModal('modal-edit-inv')" class="text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <input type="hidden" id="edit-inv-id" />
+      <div class="grid grid-cols-3 gap-2">
+        <div class="col-span-2">
+          <label class="block text-[11px] text-slate-400 mb-1">Nombre</label>
+          <input type="text" id="edit-inv-name" required class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs text-white" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Unidad</label>
+          <input type="text" id="edit-inv-unit" required class="w-full bg-obsidian border border-white/15 rounded-xl px-2.5 py-2 text-xs text-white uppercase" />
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Rubro</label>
+          <select id="edit-inv-cat" class="w-full bg-obsidian border border-white/15 rounded-xl px-2 py-2 text-xs text-white">
+            <option value="Despensa">3 · Despensa</option>
+            <option value="Comer">1 · Comer</option>
+            <option value="Limpiar">2 · Limpiar</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Prioridad</label>
+          <select id="edit-inv-prio" class="w-full bg-obsidian border border-white/15 rounded-xl px-2 py-2 text-xs text-white">
+            <option value="I">I · Indisp.</option>
+            <option value="O">O · Ocasional</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Rotación</label>
+          <select id="edit-inv-rot" class="w-full bg-obsidian border border-white/15 rounded-xl px-2 py-2 text-xs text-white">
+            <option value="A">A · Alta</option>
+            <option value="B">B · Baja</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-4 gap-2">
+        <div>
+          <label class="block text-[10px] text-slate-400 mb-1">Ideal 1P</label>
+          <input type="number" id="edit-inv-i1" min="0" step="any" class="w-full bg-obsidian border border-white/15 rounded-xl px-2 py-1.5 text-xs font-mono-num text-white" />
+        </div>
+        <div>
+          <label class="block text-[10px] text-slate-400 mb-1">Ideal 2P</label>
+          <input type="number" id="edit-inv-i2" min="0" step="any" class="w-full bg-obsidian border border-white/15 rounded-xl px-2 py-1.5 text-xs font-mono-num text-white" />
+        </div>
+        <div>
+          <label class="block text-[10px] text-slate-400 mb-1">Ideal 3P</label>
+          <input type="number" id="edit-inv-i3" min="0" step="any" class="w-full bg-obsidian border border-white/15 rounded-xl px-2 py-1.5 text-xs font-mono-num text-white" />
+        </div>
+        <div>
+          <label class="block text-[10px] text-emerald-300 mb-1">Stock Real</label>
+          <input type="number" id="edit-inv-curr" min="0" step="any" class="w-full bg-obsidian border border-emerald-500/40 rounded-xl px-2 py-1.5 text-xs font-mono-num text-white" />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Comercio</label>
+          <input type="text" id="edit-inv-sup" class="w-full bg-obsidian border border-white/15 rounded-xl px-2.5 py-1.5 text-xs text-white uppercase" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Precio Ref. ($)</label>
+          <input type="number" id="edit-inv-cost" min="0" step="any" class="w-full bg-obsidian border border-white/15 rounded-xl px-2.5 py-1.5 text-xs font-mono-num text-white" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modal-edit-inv')" class="btn-glow-subtle px-4 py-2 rounded-xl text-xs cursor-pointer">Cancelar</button>
+        <button type="submit" class="btn-glow-bordo px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">Guardar Producto</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: TRANSFERENCIA ENTRE BILLETERAS                                 -->
+  <!-- ===================================================================== -->
+  <div id="modal-transfer" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-luxury rounded-2xl max-w-sm w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+        <h4 class="font-display text-base font-bold text-white">Transferencia Interna</h4>
+        <button onclick="closeModal('modal-transfer')" class="text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Desde</label>
+          <select id="tr-from" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs text-white"></select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Hacia</label>
+          <select id="tr-to" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs text-white"></select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Monto ($)</label>
+          <input type="number" id="tr-amount" min="1" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs font-mono-num text-white" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('modal-transfer')" class="btn-glow-subtle px-4 py-2 rounded-xl text-xs cursor-pointer">Cancelar</button>
+        <button onclick="executeTransfer()" class="btn-glow-bordo px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">Transferir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: GESTOR DE DEUDAS + BOTÓN GOOGLE CALENDAR                       -->
+  <!-- ===================================================================== -->
+  <div id="modal-debts" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-luxury rounded-2xl max-w-lg w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+        <h4 class="font-display text-base font-bold text-white">Deudas y Acreedores</h4>
+        <button onclick="closeModal('modal-debts')" class="text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <form onsubmit="handleAddDebt(event)" class="grid grid-cols-12 gap-2">
+        <input type="text" id="debt-creditor" required placeholder="Acreedor / Tarjeta" class="col-span-5 bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs text-white" />
+        <input type="number" id="debt-amount" required min="1" placeholder="Total $" class="col-span-4 bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs font-mono-num text-white" />
+        <input type="date" id="debt-due" title="Vencimiento opcional" class="col-span-3 bg-obsidian border border-white/15 rounded-xl px-2 py-2 text-[11px] font-mono-num text-white" />
+        <button type="submit" class="col-span-12 btn-glow-bordo py-2 rounded-xl text-xs font-bold cursor-pointer">+ Registrar Deuda</button>
+      </form>
+      <div id="debts-modal-list" class="space-y-2 max-h-64 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: PARAMETRIZACIÓN ERP MIXTO (CUENTAS, CATEGORÍAS, RECURRENTES, IA)-->
+  <!-- ===================================================================== -->
+  <div id="modal-master-config" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="card-luxury rounded-2xl max-w-2xl w-full p-5 space-y-4 my-8">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div>
+          <h4 class="font-display text-lg font-bold text-white">Parametrización ERP Mixto</h4>
+          <p class="text-[11px] text-slate-400">Adaptá cuentas, categorías, recurrentes, API Key de Gemini y clave de acceso</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-master-config')" class="text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+
+      <!-- Pestañas internas -->
+      <div class="flex flex-wrap gap-1.5 bg-obsidian p-1 rounded-xl border border-white/10">
+        <button type="button" onclick="switchConfigTab('accounts')" id="cfgtab-accounts" class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold cursor-pointer">Billeteras</button>
+        <button type="button" onclick="switchConfigTab('categories')" id="cfgtab-categories" class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold cursor-pointer">Categorías</button>
+        <button type="button" onclick="switchConfigTab('recurring')" id="cfgtab-recurring" class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold cursor-pointer">Recurrentes</button>
+        <button type="button" onclick="switchConfigTab('system')" id="cfgtab-system" class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold cursor-pointer">IA & Seguridad</button>
+      </div>
+
+      <!-- TAB 1: BILLETERAS / CUENTAS -->
+      <div id="cfgpanel-accounts" class="space-y-3">
+        <form onsubmit="handleAddAccountDef(event)" class="grid grid-cols-12 gap-2">
+          <input type="text" id="new-acc-name" required placeholder="Nombre (ej. Prex / Débito BROU)" class="col-span-6 bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs text-white" />
+          <select id="new-acc-scope" class="col-span-4 bg-obsidian border border-white/15 rounded-xl px-2.5 py-2 text-xs text-white">
+            <option value="free">Uso Libre (Todo)</option>
+            <option value="food">Restringida (Comida/Limp.)</option>
+          </select>
+          <button type="submit" class="col-span-2 btn-glow-bordo rounded-xl text-xs font-bold cursor-pointer">+ Crear</button>
+        </form>
+        <div id="cfg-accounts-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+      </div>
+
+      <!-- TAB 2: CATEGORÍAS Y TOPES -->
+      <div id="cfgpanel-categories" class="hidden space-y-3">
+        <form onsubmit="handleAddCategoryDef(event)" class="grid grid-cols-12 gap-2">
+          <input type="text" id="new-cat-name" required placeholder="Categoría (ej. Alquiler / Estudio)" class="col-span-5 bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs text-white" />
+          <input type="number" id="new-cat-budget" min="0" value="1500" placeholder="Tope $" class="col-span-3 bg-obsidian border border-white/15 rounded-xl px-2.5 py-2 text-xs font-mono-num text-white" />
+          <label class="col-span-2 flex items-center gap-1 text-[11px] text-slate-300">
+            <input type="checkbox" id="new-cat-food" class="accent-bordo" /> Comida/Limp
+          </label>
+          <button type="submit" class="col-span-2 btn-glow-bordo rounded-xl text-xs font-bold cursor-pointer">+ Crear</button>
+        </form>
+        <div id="cfg-categories-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+      </div>
+
+      <!-- TAB 3: CONCEPTOS RECURRENTES (MENSUAL / QUINCENAL / SEMANAL) -->
+      <div id="cfgpanel-recurring" class="hidden space-y-3">
+        <form onsubmit="handleAddRecurringRule(event)" class="grid grid-cols-12 gap-2">
+          <input type="text" id="rec-name" required placeholder="Concepto (ej. Recarga MIDES / Celular)" class="col-span-5 bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs text-white" />
+          <select id="rec-type" class="col-span-3 bg-obsidian border border-white/15 rounded-xl px-2 py-2 text-xs text-white">
+            <option value="ingreso">Ingreso (+)</option>
+            <option value="egreso">Gasto (-)</option>
+          </select>
+          <input type="number" id="rec-amount" min="1" required placeholder="Monto $" class="col-span-4 bg-obsidian border border-white/15 rounded-xl px-2.5 py-2 text-xs font-mono-num text-white" />
+          <select id="rec-freq" class="col-span-4 bg-obsidian border border-white/15 rounded-xl px-2 py-2 text-xs text-white">
+            <option value="mensual">Mensual</option>
+            <option value="quincenal">Quincenal</option>
+            <option value="semanal">Semanal</option>
+          </select>
+          <select id="rec-account" class="col-span-4 bg-obsidian border border-white/15 rounded-xl px-2 py-2 text-xs text-white"></select>
+          <input type="number" id="rec-day" min="1" max="31" value="5" title="Día estimado del mes" placeholder="Día" class="col-span-2 bg-obsidian border border-white/15 rounded-xl px-2 py-2 text-xs font-mono-num text-white" />
+          <button type="submit" class="col-span-2 btn-glow-bordo rounded-xl text-xs font-bold cursor-pointer">+ Fijar</button>
+        </form>
+        <div id="cfg-recurring-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+      </div>
+
+      <!-- TAB 4: API KEY GEMINI, WHATSAPP Y SEGURIDAD -->
+      <form id="cfgpanel-system" onsubmit="handleSaveSystemSettings(event)" class="hidden space-y-3">
+        <div>
+          <label class="block text-[11px] text-champagne font-semibold mb-1">Google Gemini API Key (para Escáner de Tickets IA)</label>
+          <input type="password" id="cfg-gemini-key" placeholder="AIzaSy... (se guarda cifrada en AES-GCM local)" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs font-mono-num text-white" />
+          <p class="text-[10px] text-slate-400 mt-1">Obtenela gratis en Google AI Studio. Nunca se envía a terceros.</p>
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Tu WhatsApp para Lista Súper (Opcional, ej. 59899123456)</label>
+          <input type="tel" id="cfg-whatsapp-phone" placeholder="59899123456" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs font-mono-num text-white" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Cambiar Clave de Bóveda Local (mín. 4 caracteres)</label>
+          <input type="password" id="cfg-new-pin" placeholder="Dejar vacío para mantener clave actual" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs text-white" />
+        </div>
+        <div class="flex justify-end pt-2">
+          <button type="submit" class="btn-glow-bordo px-5 py-2 rounded-xl text-xs font-bold cursor-pointer">Guardar Configuración</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: LISTA DE COMPRAS WHATSAPP + GOOGLE CALENDAR                    -->
+  <!-- ===================================================================== -->
+  <div id="modal-whatsapp-list" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-luxury border border-emerald-500/40 rounded-2xl max-w-md w-full p-5 animate-in space-y-4">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div>
+          <h4 class="font-display text-lg font-bold text-white">Lista de Compras (Faltantes)</h4>
+          <p class="text-xs text-slate-400">Generada según modo de hogar activo</p>
+        </div>
+        <button onclick="closeModal('modal-whatsapp-list')" class="text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+
+      <div>
+        <label class="block text-[11px] text-slate-400 mb-1">Número WhatsApp destino (opcional, ej. 59899123456)</label>
+        <input type="tel" id="wpp-modal-phone" oninput="prepareDirectWppHref()" placeholder="59899123456" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs font-mono-num text-white" />
+      </div>
+
+      <div>
+        <label class="block text-[11px] text-slate-400 mb-1">Texto de reposición</label>
+        <textarea id="wpp-modal-text" rows="7" oninput="prepareDirectWppHref()" class="w-full bg-obsidian border border-white/15 rounded-xl p-3 text-xs font-mono-num text-slate-100"></textarea>
+      </div>
+
+      <div class="flex flex-wrap justify-end gap-2 pt-1">
+        <a id="wpp-calendar-link" href="#" target="_blank" rel="noopener noreferrer" class="btn-glow-subtle px-3.5 py-2 rounded-xl text-xs font-semibold text-sky-300 inline-flex items-center gap-1 cursor-pointer">
+          📅 Agendar Súper
+        </a>
+        <button type="button" onclick="copyTextFromModal()" class="btn-glow-subtle px-3.5 py-2 rounded-xl text-xs font-bold text-champagne cursor-pointer">
+          Copiar
+        </button>
+        <a id="wpp-modal-direct-link" href="#" target="_blank" rel="noopener noreferrer" onclick="prepareDirectWppHref()" class="btn-glow-bordo px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
+          WhatsApp ↗
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: CONFIRMACIÓN PERSONALIZADA                                     -->
+  <!-- ===================================================================== -->
+  <div id="modal-confirm" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-luxury rounded-2xl max-w-sm w-full p-5 space-y-3">
+      <h4 id="confirm-title" class="font-display text-base font-bold text-white">Confirmar</h4>
+      <p id="confirm-message" class="text-xs text-slate-300"></p>
+      <div class="flex justify-end gap-2 mt-4">
+        <button onclick="closeModal('modal-confirm')" class="btn-glow-subtle px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Cancelar</button>
+        <button id="confirm-yes-btn" class="btn-glow-bordo px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: RESPALDO Y GOOGLE DRIVE / APPS SCRIPT OPTIMIZADO               -->
+  <!-- ===================================================================== -->
+  <div id="modal-drive" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="card-luxury rounded-2xl max-w-xl w-full p-5 space-y-4 my-8">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div>
+          <h4 class="font-display text-lg font-bold text-white">Sincronización Blindada Google Drive</h4>
+          <p class="text-xs text-slate-400">Fusión por ID (sin pérdida de datos) + escritura rápida en bloque</p>
+        </div>
+        <button onclick="closeModal('modal-drive')" class="text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">URL Web App Google Apps Script (/exec)</label>
+          <input type="url" id="drive-webhook-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs font-mono-num text-white" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Clave de Seguridad Script</label>
+            <input type="text" id="drive-api-pin" value="6991" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2 text-xs font-mono-num text-white" />
+          </div>
+          <div class="flex items-end">
+            <button onclick="saveDriveConfigAndPull()" class="w-full btn-glow-bordo py-2 rounded-xl text-xs font-bold cursor-pointer">
+              Guardar y Sincronizar
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 pt-2">
+          <button onclick="pullFromGoogleDrive(true)" class="btn-glow-subtle py-2 rounded-xl text-xs font-semibold cursor-pointer">↓ Traer y Fusionar</button>
+          <button onclick="pushToGoogleDrive(true)" class="btn-glow-subtle py-2 rounded-xl text-xs font-semibold cursor-pointer">↑ Subir a Drive</button>
+          <button onclick="copyMobileLinkedUrl()" class="btn-glow-subtle py-2 rounded-xl text-xs font-semibold text-champagne cursor-pointer">Copiar Link Celular</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
+          <button onclick="exportJSONBackup()" class="btn-glow-subtle py-2 rounded-xl text-xs cursor-pointer">Exportar .JSON</button>
+          <label class="btn-glow-subtle py-2 rounded-xl text-xs text-center cursor-pointer">
+            Importar .JSON
+            <input type="file" accept=".json" onchange="importJSONBackup(event)" class="hidden" />
+          </label>
+        </div>
+
+        <details class="bg-obsidian/90 border border-white/10 rounded-xl p-3 text-xs">
+          <summary class="cursor-pointer font-semibold text-champagne">Ver Google Apps Script Optimizado (Velocidad x10)</summary>
+          <div class="mt-2 space-y-2">
+            <button onclick="copyAppsScriptCode()" class="btn-glow-bordo px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer">Copiar Script Completo</button>
+            <pre id="apps-script-source" class="text-[10px] font-mono-num text-slate-300 overflow-x-auto max-h-44 p-2 bg-black/50 rounded-lg"></pre>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MOTOR JAVASCRIPT DE ERPERSONAL                                        -->
+  <!-- ===================================================================== -->
+  <script>
+    const STORAGE_KEY_VAULT = 'erpersonal_vault_v2';
+    const STORAGE_KEY_META = 'erpersonal_meta_v2';
+    const MASTER_RECOVERY_PIN = '6991';
+
+    let sessionKey = null;
+    let activeModule = 'cajapp';
+    let cajappFilter = 'all';
+    let invFilter = 'all';
+    let batchDraftItems = [];
+    let chartCatInstance = null;
+    let chartWalletInstance = null;
+    let autoPushTimer = null;
+    let alertsDrawerVisible = true;
+    let audioCtx = null;
+
+    // Estado maestro compatible con versiones previas + ERP Mixto Parametrizable
+    let state = {
+      updatedAt: 0,
+      wallets: {
+        efectivo: 0,
+        mides: 0,
+        tickets: 0
+      },
+      accountDefs: [
+        { id: 'efectivo', name: 'Dinero / Efectivo', scope: 'free' },
+        { id: 'mides', name: 'Tarjeta MIDES', scope: 'food' },
+        { id: 'tickets', name: 'Tickets Alimentación', scope: 'food' }
+      ],
+      categoryDefs: [
+        { name: 'Comida', budget: 5000, foodAllowed: true },
+        { name: 'Limpieza', budget: 1500, foodAllowed: true },
+        { name: 'Fijo', budget: 1500, foodAllowed: false },
+        { name: 'Transporte', budget: 1500, foodAllowed: false },
+        { name: 'Salud', budget: 1000, foodAllowed: false },
+        { name: 'Otros', budget: 1500, foodAllowed: false }
+      ],
+      recurringRules: [
+        { id: 'rec_mides', name: 'Recarga MIDES', type: 'ingreso', amount: 3800, freq: 'mensual', account: 'mides', category: 'Comida', dayOfMonth: 5 },
+        { id: 'rec_tickets', name: 'Acreditación Tickets', type: 'ingreso', amount: 3000, freq: 'mensual', account: 'tickets', category: 'Comida', dayOfMonth: 5 },
+        { id: 'rec_celular', name: 'Pago Celular', type: 'egreso', amount: 1100, freq: 'mensual', account: 'efectivo', category: 'Fijo', dayOfMonth: 10 }
+      ],
+      transactions: [],
+      debts: [],
+      inventory: [],
+      wishlist: [],
+      budgets: {
+        Comida: 5000,
+        Limpieza: 1500,
+        Fijo: 1500,
+        Transporte: 1500,
+        Salud: 1000,
+        Otros: 1500
+      },
+      config: {
+        midesAmount: 3800,
+        ticketAmount: 3000,
+        celularAmount: 1100,
+        whatsappPhone: '',
+        householdSize: 1,
+        driveWebhookUrl: '',
+        driveApiPin: '6991',
+        geminiApiKey: '',
+        soundEnabled: true
+      }
+    };
+
+    const GOOGLE_APPS_SCRIPT_TEMPLATE = `function doGet(e) {
+  var pin = (e && e.parameter && e.parameter.pin) ? String(e.parameter.pin) : "";
+  if (pin !== "6991") {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: "PIN invalido" })).setMimeType(ContentService.MimeType.JSON);
+  }
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var metaSheet = ss.getSheetByName("_BACKUP_JSON") || ss.insertSheet("_BACKUP_JSON");
+  var raw = metaSheet.getRange("A1").getValue();
+  return ContentService.createTextOutput(raw ? raw : JSON.stringify({ ok: true, empty: true })).setMimeType(ContentService.MimeType.JSON);
+}
+
+function writeSheetFast(ss, name, headers, rows) {
+  var sh = ss.getSheetByName(name) || ss.insertSheet(name);
+  sh.clearContents();
+  var all = [headers].concat(rows);
+  sh.getRange(1, 1, all.length, headers.length).setValues(all);
+}
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  lock.tryLock(10000);
+  try {
+    var payload = JSON.parse(e.postData.contents);
+    if (String(payload.pin) !== "6991") {
+      return ContentService.createTextOutput(JSON.stringify({ ok: false, error: "PIN invalido" })).setMimeType(ContentService.MimeType.JSON);
+    }
+    var data = payload.data;
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var metaSheet = ss.getSheetByName("_BACKUP_JSON") || ss.insertSheet("_BACKUP_JSON");
+    metaSheet.getRange("A1").setValue(JSON.stringify({ ok: true, data: data }));
+
+    var txRows = (data.transactions || []).map(function(t) {
+      return [t.date || "", t.type || "", t.category || "", t.account || "", t.desc || "", Number(t.amount) || 0];
+    });
+    writeSheetFast(ss, "CAJAPP", ["Fecha", "Tipo", "Categoria", "Cuenta", "Descripcion", "Monto"], txRows);
+
+    var invRows = (data.inventory || []).map(function(i) {
+      return [i.name || "", i.supplier || "", i.category || "", i.priority || "I", i.rotation || "A", i.unit || "UDS", Number(i.ideal1)||0, Number(i.ideal2)||0, Number(i.ideal3)||0, Number(i.currentStock)||0, Number(i.unitCost)||0];
+    });
+    writeSheetFast(ss, "INVENTAPP", ["Producto", "Comercio", "Rubro", "Prioridad", "Rotatividad", "Unidad", "Ideal 1P", "Ideal 2P", "Ideal 3P", "Stock Real", "Precio Ref"], invRows);
+
+    var wishRows = (data.wishlist || []).map(function(w) {
+      return [w.name || "", w.category || "", w.priority || "Media", Number(w.price)||0, Number(w.saved)||0, w.purchased ? "Comprado" : "Pendiente"];
+    });
+    writeSheetFast(ss, "WISHLIST", ["Articulo", "Rubro", "Prioridad", "Precio Objetivo", "Ahorrado", "Estado"], wishRows);
+
+    return ContentService.createTextOutput(JSON.stringify({ ok: true, savedAt: Date.now() })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) })).setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
+  }
+}`;
+
+    // =========================================================================
+    // UTILIDADES DE SEGURIDAD (ESCAPADO XSS) Y AUDIO SENSORIAL TDAH
+    // =========================================================================
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function playSensorySound(kind = 'success') {
+      if (!state.config.soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+
+        const playTone = (freq, startOffset, duration, gainVal = 0.08, type = 'sine') => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now + startOffset);
+          gain.gain.setValueAtTime(0.0001, now + startOffset);
+          gain.gain.exponentialRampToValueAtTime(gainVal, now + startOffset + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + startOffset + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + startOffset);
+          osc.stop(now + startOffset + duration + 0.02);
+        };
+
+        if (kind === 'success') {
+          playTone(587.33, 0, 0.14, 0.07);     // D5
+          playTone(880.00, 0.07, 0.22, 0.08);  // A5
+        } else if (kind === 'celebrate') {
+          playTone(523.25, 0, 0.14, 0.08);     // C5
+          playTone(659.25, 0.08, 0.14, 0.08);  // E5
+          playTone(783.99, 0.16, 0.16, 0.09);  // G5
+          playTone(1046.5, 0.25, 0.32, 0.10);  // C6
+        } else if (kind === 'tick') {
+          playTone(440, 0, 0.06, 0.04, 'triangle');
+        } else if (kind === 'warn') {
+          playTone(220, 0, 0.18, 0.07, 'triangle');
+        }
+      } catch (e) {}
+    }
+
+    function toggleSoundEffects() {
+      state.config.soundEnabled = !state.config.soundEnabled;
+      updateSoundToggleUI();
+      saveState(true);
+      if (state.config.soundEnabled) playSensorySound('success');
+      showToast(state.config.soundEnabled ? 'Efectos sonoros activados.' : 'Efectos sonoros silenciados.', 'info');
+    }
+
+    function updateSoundToggleUI() {
+      const icon = document.getElementById('sound-icon');
+      if (icon) icon.textContent = state.config.soundEnabled ? '🔊' : '🔇';
+    }
+
+    function triggerDopaminePulse(elementId) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      el.classList.remove('dopamine-flash');
+      void el.offsetWidth;
+      el.classList.add('dopamine-flash');
+    }
+
+    function buildGoogleCalendarUrl(title, details, dateStr = '') {
+      let datesParam = '';
+      if (dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+        const clean = dateStr.replace(/-/g, '');
+        datesParam = `&dates=${clean}/${clean}`;
+      }
+      return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&details=${encodeURIComponent(details)}${datesParam}`;
+    }
+
+    // =========================================================================
+    // CRIPTOGRAFÍA LOCAL (PBKDF2 + AES-GCM) Y MIGRACIÓN DE DATOS
+    // =========================================================================
+    function migrateLoadedState(parsed) {
+      state = {
+        ...state,
+        ...parsed,
+        wallets: { ...state.wallets, ...(parsed.wallets || {}) },
+        budgets: { ...state.budgets, ...(parsed.budgets || {}) },
+        config: { ...state.config, ...(parsed.config || {}) }
+      };
+
+      // Garantizar integridad de accountDefs para compatibilidad hacia atrás
+      if (!Array.isArray(state.accountDefs) || state.accountDefs.length === 0) {
+        state.accountDefs = [
+          { id: 'efectivo', name: 'Dinero / Efectivo', scope: 'free' },
+          { id: 'mides', name: 'Tarjeta MIDES', scope: 'food' },
+          { id: 'tickets', name: 'Tickets Alimentación', scope: 'food' }
+        ];
+      }
+      state.accountDefs.forEach(acc => {
+        if (typeof state.wallets[acc.id] !== 'number') state.wallets[acc.id] = 0;
+      });
+
+      // Garantizar categoryDefs sincronizadas con budgets existentes
+      if (!Array.isArray(state.categoryDefs) || state.categoryDefs.length === 0) {
+        state.categoryDefs = Object.entries(state.budgets).map(([name, budget]) => ({
+          name,
+          budget: Number(budget) || 1500,
+          foodAllowed: ['Comida', 'Limpieza'].includes(name)
+        }));
+      }
+
+      if (!Array.isArray(state.recurringRules)) {
+        state.recurringRules = [
+          { id: 'rec_mides', name: 'Recarga MIDES', type: 'ingreso', amount: state.config.midesAmount || 3800, freq: 'mensual', account: 'mides', category: 'Comida', dayOfMonth: 5 },
+          { id: 'rec_tickets', name: 'Acreditación Tickets', type: 'ingreso', amount: state.config.ticketAmount || 3000, freq: 'mensual', account: 'tickets', category: 'Comida', dayOfMonth: 5 },
+          { id: 'rec_celular', name: 'Pago Celular', type: 'egreso', amount: state.config.celularAmount || 1100, freq: 'mensual', account: 'efectivo', category: 'Fijo', dayOfMonth: 10 }
+        ];
+      }
+    }
+
+    async function deriveKeyFromPin(pin, saltBytes) {
+      const enc = new TextEncoder();
+      const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveKey']);
+      return crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt: saltBytes, iterations: 100000, hash: 'SHA-256' },
+        keyMaterial,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      );
+    }
+
+    async function saveEncryptedVault(pinOverride = null) {
+      const metaRaw = localStorage.getItem(STORAGE_KEY_META);
+      let meta = metaRaw ? JSON.parse(metaRaw) : null;
+      if (!meta) {
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        meta = { salt: Array.from(salt) };
+        localStorage.setItem(STORAGE_KEY_META, JSON.stringify(meta));
+      }
+      if (pinOverride) {
+        sessionKey = await deriveKeyFromPin(pinOverride, new Uint8Array(meta.salt));
+      }
+      if (!sessionKey) return;
+
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const enc = new TextEncoder();
+      const cipherBuffer = await crypto.subtle.encrypt(
+        { name: 'AES-GCM', iv },
+        sessionKey,
+        enc.encode(JSON.stringify(state))
+      );
+
+      localStorage.setItem(STORAGE_KEY_VAULT, JSON.stringify({
+        iv: Array.from(iv),
+        cipher: Array.from(new Uint8Array(cipherBuffer))
+      }));
+    }
+
+    async function loadEncryptedVault(pin) {
+      const metaRaw = localStorage.getItem(STORAGE_KEY_META);
+      const vaultRaw = localStorage.getItem(STORAGE_KEY_VAULT);
+      if (!metaRaw || !vaultRaw) return false;
+      const meta = JSON.parse(metaRaw);
+      const vault = JSON.parse(vaultRaw);
+      const key = await deriveKeyFromPin(pin, new Uint8Array(meta.salt));
+      const decBuffer = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: new Uint8Array(vault.iv) },
+        key,
+        new Uint8Array(vault.cipher)
+      );
+      const parsed = JSON.parse(new TextDecoder().decode(decBuffer));
+      migrateLoadedState(parsed);
+      sessionKey = key;
+      return true;
+    }
+
+    function initLockScreen() {
+      const hasVault = Boolean(localStorage.getItem(STORAGE_KEY_VAULT));
+      const container = document.getElementById('lock-form-container');
+      if (!hasVault) {
+        container.innerHTML = `
+          <div>
+            <label class="block text-xs text-slate-300 mb-1.5">Creá tu Clave Privada (mín. 4 caracteres)</label>
+            <input type="password" id="setup-pin-1" placeholder="Ej. 6991" class="w-full bg-obsidian border border-white/15 rounded-xl px-4 py-3 text-sm text-white focus:border-champagne focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1.5">Confirmá tu Clave</label>
+            <input type="password" id="setup-pin-2" placeholder="Repetí tu clave" class="w-full bg-obsidian border border-white/15 rounded-xl px-4 py-3 text-sm text-white focus:border-champagne focus:outline-none" />
+          </div>
+          <button onclick="handleSetupVault()" class="w-full btn-glow-bordo py-3 rounded-xl text-sm font-bold tracking-wide cursor-pointer">
+            Crear Bóveda y Entrar
+          </button>
+        `;
+      } else {
+        container.innerHTML = `
+          <div>
+            <label class="block text-xs text-slate-300 mb-1.5">Ingresá tu Clave de Acceso</label>
+            <input type="password" id="unlock-pin" onkeydown="if(event.key==='Enter') handleUnlockVault()" placeholder="••••" class="w-full bg-obsidian border border-white/15 rounded-xl px-4 py-3 text-sm text-white text-center tracking-widest focus:border-champagne focus:outline-none" />
+          </div>
+          <button onclick="handleUnlockVault()" class="w-full btn-glow-bordo py-3 rounded-xl text-sm font-bold tracking-wide cursor-pointer">
+            Desbloquear ERPersonal
+          </button>
+        `;
+      }
+    }
+
+    async function handleSetupVault() {
+      const p1 = document.getElementById('setup-pin-1').value.trim();
+      const p2 = document.getElementById('setup-pin-2').value.trim();
+      const err = document.getElementById('lock-error');
+      if (p1.length < 4) {
+        err.textContent = 'La clave debe tener al menos 4 caracteres.';
+        err.classList.remove('hidden');
+        return;
+      }
+      if (p1 !== p2) {
+        err.textContent = 'Las claves no coinciden.';
+        err.classList.remove('hidden');
+        return;
+      }
+      err.classList.add('hidden');
+      applyUrlLinkParams();
+      state.updatedAt = Date.now();
+      await saveEncryptedVault(p1);
+      enterApp();
+    }
+
+    async function handleUnlockVault() {
+      const pin = document.getElementById('unlock-pin').value.trim();
+      const err = document.getElementById('lock-error');
+      try {
+        const ok = await loadEncryptedVault(pin);
+        if (ok) {
+          err.classList.add('hidden');
+          applyUrlLinkParams();
+          enterApp();
+          return;
+        }
+      } catch (e) {
+        if (pin === MASTER_RECOVERY_PIN) {
+          localStorage.removeItem(STORAGE_KEY_VAULT);
+          localStorage.removeItem(STORAGE_KEY_META);
+          applyUrlLinkParams();
+          await saveEncryptedVault(MASTER_RECOVERY_PIN);
+          enterApp();
+          showToast('Bóveda reiniciada con clave maestra 6991.', 'info');
+          return;
+        }
+      }
+      playSensorySound('warn');
+      err.textContent = 'Clave incorrecta. Verificá e intentá nuevamente.';
+      err.classList.remove('hidden');
+    }
+
+    function lockApp() {
+      sessionKey = null;
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('lock-screen').classList.remove('hidden');
+      initLockScreen();
+    }
+
+    function applyUrlLinkParams() {
+      const params = new URLSearchParams(window.location.search);
+      const driveUrl = params.get('driveUrl');
+      const drivePin = params.get('drivePin');
+      if (driveUrl) {
+        state.config.driveWebhookUrl = driveUrl;
+        if (drivePin) state.config.driveApiPin = drivePin;
+      }
+    }
+
+    async function enterApp() {
+      document.getElementById('lock-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+
+      const now = new Date();
+      const yyyyMm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const yyyyMmDd = `${yyyyMm}-${String(now.getDate()).padStart(2, '0')}`;
+      document.getElementById('cajapp-month-filter').value = yyyyMm;
+      document.getElementById('tx-date').value = yyyyMmDd;
+      document.getElementById('apps-script-source').textContent = GOOGLE_APPS_SCRIPT_TEMPLATE;
+
+      updateSoundToggleUI();
+      refreshDynamicSelects();
+      switchModule(activeModule);
+      evaluateSmartAlerts();
+
+      if (state.config.driveWebhookUrl) {
+        pullFromGoogleDrive(false);
+      }
+    }
+
+    function saveState(skipCloud = false) {
+      state.updatedAt = Date.now();
+      saveEncryptedVault();
+      evaluateSmartAlerts();
+      if (!skipCloud && state.config.driveWebhookUrl) {
+        updateSyncBadge('saving', 'Guardando...');
+        clearTimeout(autoPushTimer);
+        autoPushTimer = setTimeout(() => pushToGoogleDrive(false), 1800);
+      }
+    }
+
+    // =========================================================================
+    // NAVEGACIÓN, TOASTS Y CENTRO DE ALERTAS AUTOMÁTICAS
+    // =========================================================================
+    function switchModule(mod) {
+      activeModule = mod;
+      ['cajapp', 'inventapp', 'wishlist'].forEach(m => {
+        const sec = document.getElementById(`module-${m}`);
+        const deskBtn = document.getElementById(`nav-desk-${m}`);
+        const mobBtn = document.getElementById(`nav-mob-${m}`);
+        if (m === mod) {
+          sec.classList.remove('hidden');
+          deskBtn.className = 'px-4 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all cursor-pointer bg-bordo text-white shadow';
+          mobBtn.className = 'flex-1 py-2 rounded-xl text-xs font-bold text-center transition-all cursor-pointer bg-bordo text-white';
+        } else {
+          sec.classList.add('hidden');
+          deskBtn.className = 'px-4 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all cursor-pointer text-slate-400 hover:text-white';
+          mobBtn.className = 'flex-1 py-2 rounded-xl text-xs font-bold text-center transition-all cursor-pointer text-slate-400';
+        }
+      });
+      if (mod === 'cajapp') renderCajapp();
+      if (mod === 'inventapp') renderInventapp();
+      if (mod === 'wishlist') renderWishlist();
+    }
+
+    function formatMoney(num) {
+      return '$ ' + Math.round(Number(num) || 0).toLocaleString('es-UY');
+    }
+
+    function showToast(msg, type = 'info') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'fixed top-20 right-4 z-50 max-w-sm px-4 py-3 rounded-2xl shadow-2xl border text-xs font-medium animate-in ';
+      if (type === 'success') el.className += 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200';
+      else if (type === 'error') el.className += 'bg-rose-950/95 border-rose-500/50 text-rose-200';
+      else el.className += 'bg-cardbg/95 border-champagne/40 text-champagne';
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      document.getElementById('confirm-yes-btn').onclick = () => {
+        closeModal('modal-confirm');
+        onConfirm();
+      };
+      document.getElementById('modal-confirm').classList.remove('hidden');
+    }
+
+    function toggleAlertsDrawer() {
+      alertsDrawerVisible = !alertsDrawerVisible;
+      const banner = document.getElementById('smart-alerts-banner');
+      if (!alertsDrawerVisible) banner.classList.add('hidden');
+      else evaluateSmartAlerts();
+    }
+
+    function evaluateSmartAlerts() {
+      const alerts = [];
+      const now = new Date();
+      const dayOfMonth = now.getDate();
+      const yyyyMm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const monthTxs = state.transactions.filter(t => t.date && t.date.startsWith(yyyyMm));
+      const sz = state.config.householdSize || 1;
+
+      // 1. Ventana de recargas (días 1 al 5) y vencimientos recurrentes del mes
+      state.recurringRules.forEach(rule => {
+        const alreadyDone = monthTxs.some(t =>
+          t.type === rule.type &&
+          (t.recurringId === rule.id || t.desc.toLowerCase().includes(rule.name.toLowerCase()))
+        );
+        if (!alreadyDone) {
+          if (rule.type === 'ingreso' && dayOfMonth <= 7) {
+            alerts.push({
+              level: 'info',
+              text: `Ventana de acreditación: "${rule.name}" (+${formatMoney(rule.amount)}) pendiente este mes.`,
+              actionHtml: `<button onclick="executeRecurringRule('${rule.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-200 font-bold hover:bg-emerald-500/30 cursor-pointer">+ Acreditar</button>`
+            });
+          } else if (rule.type === 'egreso' && dayOfMonth >= (rule.dayOfMonth || 10)) {
+            const calUrl = buildGoogleCalendarUrl(`Vencimiento ERPersonal: ${rule.name}`, `Monto estimado: ${formatMoney(rule.amount)}`, `${yyyyMm}-${String(rule.dayOfMonth || 10).padStart(2, '0')}`);
+            alerts.push({
+              level: 'warn',
+              text: `Vencimiento alcanzado (día ${rule.dayOfMonth}): "${rule.name}" (${formatMoney(rule.amount)}) sin registrar.`,
+              actionHtml: `<div class="flex gap-1.5"><a href="${calUrl}" target="_blank" class="px-2 py-1 rounded-lg bg-white/10 text-sky-300">📅</a><button onclick="executeRecurringRule('${rule.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/30 text-rose-100 font-bold cursor-pointer">Pagar</button></div>`
+            });
+          }
+        }
+      });
+
+      // 2. Punto de pedido en INVENTAPP (Prioridad I + Rotatividad A <= 30% del ideal)
+      const criticalStock = state.inventory.filter(it => {
+        const ideal = getIdealForItem(it, sz);
+        const curr = Number(it.currentStock) || 0;
+        return it.priority === 'I' && ideal > 0 && curr <= Math.floor(ideal * 0.3);
+      });
+      if (criticalStock.length > 0) {
+        const names = criticalStock.slice(0, 3).map(i => `${i.name} (${i.currentStock}/${getIdealForItem(i, sz)})`).join(', ');
+        alerts.push({
+          level: 'warn',
+          text: `Punto de pedido (${criticalStock.length} indisp. críticos): ${names}${criticalStock.length > 3 ? '...' : ''}.`,
+          actionHtml: `<button onclick="openWhatsAppListModal()" class="px-2.5 py-1 rounded-lg bg-amber-500/25 text-amber-200 font-bold cursor-pointer">Ver Lista Súper</button>`
+        });
+      }
+
+      // 3. Burn Rate (Consumo acelerado de Alimentación)
+      const foodAccIds = state.accountDefs.filter(a => a.scope === 'food').map(a => a.id);
+      const foodSpent = monthTxs.filter(t => t.type === 'egreso' && foodAccIds.includes(t.account)).reduce((a, b) => a + Number(b.amount), 0);
+      const foodRemaining = foodAccIds.reduce((a, id) => a + (Number(state.wallets[id]) || 0), 0);
+      const foodTotalPool = foodSpent + foodRemaining;
+      const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      const monthPct = dayOfMonth / daysInMonth;
+      if (foodTotalPool > 0 && (foodSpent / foodTotalPool) > (monthPct + 0.18)) {
+        alerts.push({
+          level: 'warn',
+          text: `Ritmo acelerado en Alimentación: ya usaste el ${Math.round((foodSpent / foodTotalPool) * 100)}% al día ${dayOfMonth}.`,
+          actionHtml: ''
+        });
+      }
+
+      // Actualizar badge e Índice de Salud del Hogar (TDAH visual)
+      const badge = document.getElementById('alerts-badge-count');
+      badge.textContent = alerts.length;
+      badge.classList.toggle('hidden', alerts.length === 0);
+
+      const banner = document.getElementById('smart-alerts-banner');
+      const list = document.getElementById('smart-alerts-list');
+      if (alerts.length > 0 && alertsDrawerVisible) {
+        banner.classList.remove('hidden');
+        list.innerHTML = alerts.map(a => `
+          <div class="bg-obsidian/85 border ${a.level === 'warn' ? 'border-amber-500/35' : 'border-emerald-500/30'} rounded-xl p-2.5 flex items-center justify-between gap-2">
+            <span class="text-slate-200">${escapeHTML(a.text)}</span>
+            ${a.actionHtml}
+          </div>
+        `).join('');
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      // Calcular Salud del Hogar (50% cobertura stock indispensable + 50% liquidez positiva)
+      const indispItems = state.inventory.filter(i => i.priority === 'I');
+      let stockHealth = 100;
+      if (indispItems.length > 0) {
+        let cov = 0, tot = 0;
+        indispItems.forEach(i => {
+          const idl = getIdealForItem(i, sz);
+          tot += idl;
+          cov += Math.min(Number(i.currentStock) || 0, idl);
+        });
+        stockHealth = tot > 0 ? (cov / tot) * 100 : 100;
+      }
+      const totalLiquid = Object.values(state.wallets).reduce((a, b) => a + (Number(b) || 0), 0);
+      const finHealth = totalLiquid > 0 ? 100 : 40;
+      const healthScore = Math.round((stockHealth * 0.5) + (finHealth * 0.5));
+      document.getElementById('health-score-pill').textContent = `Salud ${healthScore}%`;
+      document.getElementById('health-score-bar').style.width = `${healthScore}%`;
+    }
+
+    // =========================================================================
+    // SINCRONIZACIÓN DE SELECTORES DINÁMICOS (ERP MIXTO)
+    // =========================================================================
+    function refreshDynamicSelects() {
+      const accOptions = state.accountDefs.map(a =>
+        `<option value="${escapeHTML(a.id)}">${escapeHTML(a.name)} (${a.scope === 'food' ? 'Alimentos' : 'Libre'})</option>`
+      ).join('');
+      ['tx-account', 'batch-wallet', 'tr-from', 'tr-to', 'edit-tx-account', 'rec-account'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = accOptions;
+      });
+      const trTo = document.getElementById('tr-to');
+      if (trTo && state.accountDefs.length > 1) trTo.selectedIndex = 1;
+
+      const catOptions = state.categoryDefs.map(c =>
+        `<option value="${escapeHTML(c.name)}">${escapeHTML(c.name)}</option>`
+      ).join('');
+      ['tx-category', 'edit-tx-category'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = catOptions;
+      });
+
+      // Slicers dinámicos en CAJAPP
+      const slicersEl = document.getElementById('cajapp-slicers');
+      if (slicersEl) {
+        const accPills = state.accountDefs.map(a =>
+          `<button onclick="setCajappFilter('${escapeHTML(a.id)}')" data-filter="${escapeHTML(a.id)}" class="slicer-pill ${cajappFilter===a.id?'active':''} px-3 py-1 rounded-full text-[11px] font-medium cursor-pointer">${escapeHTML(a.name)}</button>`
+        ).join('');
+        slicersEl.innerHTML = `
+          <button onclick="setCajappFilter('all')" data-filter="all" class="slicer-pill ${cajappFilter==='all'?'active':''} px-3 py-1 rounded-full text-[11px] font-medium cursor-pointer">Todos</button>
+          ${accPills}
+          <button onclick="setCajappFilter('egreso')" data-filter="egreso" class="slicer-pill ${cajappFilter==='egreso'?'active':''} px-3 py-1 rounded-full text-[11px] font-medium cursor-pointer">Gastos</button>
+          <button onclick="setCajappFilter('ingreso')" data-filter="ingreso" class="slicer-pill ${cajappFilter==='ingreso'?'active':''} px-3 py-1 rounded-full text-[11px] font-medium cursor-pointer">Ingresos</button>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // MÓDULO 1: CAJAPP (CONTABILIDAD, ARQUEO, DOBLE PROYECCIÓN Y EDICIÓN)
+    // =========================================================================
+    function enforceCajappRules() {
+      const type = document.getElementById('tx-type').value;
+      const catName = document.getElementById('tx-category').value;
+      const accSelect = document.getElementById('tx-account');
+      const hint = document.getElementById('tx-rule-hint');
+
+      const catObj = state.categoryDefs.find(c => c.name === catName);
+      const restrictedToFree = (type === 'egreso' && catObj && !catObj.foodAllowed);
+
+      Array.from(accSelect.options).forEach(opt => {
+        const accObj = state.accountDefs.find(a => a.id === opt.value);
+        opt.disabled = Boolean(restrictedToFree && accObj && accObj.scope === 'food');
+      });
+
+      const currentAcc = state.accountDefs.find(a => a.id === accSelect.value);
+      if (restrictedToFree && currentAcc && currentAcc.scope === 'food') {
+        const firstFree = state.accountDefs.find(a => a.scope === 'free');
+        if (firstFree) accSelect.value = firstFree.id;
+      }
+      hint.classList.toggle('hidden', !restrictedToFree);
+    }
+
+    function handleAddTransaction(e) {
+      e.preventDefault();
+      const type = document.getElementById('tx-type').value;
+      const date = document.getElementById('tx-date').value;
+      const amount = Number(document.getElementById('tx-amount').value);
+      const category = document.getElementById('tx-category').value;
+      const account = document.getElementById('tx-account').value;
+      const desc = document.getElementById('tx-desc').value.trim();
+
+      if (!amount || amount <= 0) return;
+
+      if (type === 'egreso') {
+        state.wallets[account] = Math.max(0, (Number(state.wallets[account]) || 0) - amount);
+      } else {
+        state.wallets[account] = (Number(state.wallets[account]) || 0) + amount;
+      }
+
+      state.transactions.unshift({
+        id: 'tx_' + Date.now(),
+        type,
+        date,
+        amount,
+        category,
+        account,
+        desc,
+        itemizedTotal: 0
+      });
+
+      document.getElementById('tx-amount').value = '';
+      document.getElementById('tx-desc').value = '';
+      playSensorySound('success');
+      saveState();
+      renderCajapp();
+      triggerDopaminePulse('cajapp-wallets-grid');
+      showToast('Movimiento registrado en CAJAPP.', 'success');
+    }
+
+    function openEditTransactionModal(id) {
+      const tx = state.transactions.find(t => t.id === id);
+      if (!tx) return;
+      refreshDynamicSelects();
+      document.getElementById('edit-tx-id').value = tx.id;
+      document.getElementById('edit-tx-type').value = tx.type;
+      document.getElementById('edit-tx-date').value = tx.date;
+      document.getElementById('edit-tx-amount').value = tx.amount;
+      document.getElementById('edit-tx-category').value = tx.category;
+      document.getElementById('edit-tx-account').value = tx.account;
+      document.getElementById('edit-tx-desc').value = tx.desc;
+      document.getElementById('modal-edit-tx').classList.remove('hidden');
+    }
+
+    function saveEditedTransaction(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-tx-id').value;
+      const tx = state.transactions.find(t => t.id === id);
+      if (!tx) return;
+
+      // Revertir efecto original en billetera
+      if (tx.type === 'egreso') state.wallets[tx.account] = (Number(state.wallets[tx.account]) || 0) + Number(tx.amount);
+      else state.wallets[tx.account] = Math.max(0, (Number(state.wallets[tx.account]) || 0) - Number(tx.amount));
+
+      // Aplicar nuevos datos
+      tx.type = document.getElementById('edit-tx-type').value;
+      tx.date = document.getElementById('edit-tx-date').value;
+      tx.amount = Math.max(0.01, Number(document.getElementById('edit-tx-amount').value) || 0);
+      tx.category = document.getElementById('edit-tx-category').value;
+      tx.account = document.getElementById('edit-tx-account').value;
+      tx.desc = document.getElementById('edit-tx-desc').value.trim();
+
+      if (tx.type === 'egreso') state.wallets[tx.account] = Math.max(0, (Number(state.wallets[tx.account]) || 0) - tx.amount);
+      else state.wallets[tx.account] = (Number(state.wallets[tx.account]) || 0) + tx.amount;
+
+      closeModal('modal-edit-tx');
+      playSensorySound('success');
+      saveState();
+      renderCajapp();
+      showToast('Movimiento actualizado y saldos conciliados.', 'success');
+    }
+
+    function deleteTransaction(id) {
+      const tx = state.transactions.find(t => t.id === id);
+      if (!tx) return;
+      openConfirmModal('Eliminar movimiento', `¿Eliminar "${tx.desc}" (${formatMoney(tx.amount)}) y revertir su saldo?`, () => {
+        if (tx.type === 'egreso') state.wallets[tx.account] = (Number(state.wallets[tx.account]) || 0) + Number(tx.amount);
+        else state.wallets[tx.account] = Math.max(0, (Number(state.wallets[tx.account]) || 0) - Number(tx.amount));
+        state.transactions = state.transactions.filter(t => t.id !== id);
+        playSensorySound('tick');
+        saveState();
+        renderCajapp();
+        showToast('Movimiento eliminado.', 'info');
+      });
+    }
+
+    function setCajappFilter(filter) {
+      cajappFilter = filter;
+      document.querySelectorAll('#cajapp-slicers .slicer-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.filter === filter);
+      });
+      renderCajapp();
+    }
+
+    function openEditBalanceModal(accountId) {
+      const acc = state.accountDefs.find(a => a.id === accountId);
+      document.getElementById('edit-bal-title').textContent = `Arqueo · ${acc ? acc.name : accountId}`;
+      document.getElementById('edit-bal-account').value = accountId;
+      document.getElementById('edit-bal-amount').value = state.wallets[accountId] || 0;
+      document.getElementById('modal-edit-balance').classList.remove('hidden');
+    }
+
+    function saveEditedBalance() {
+      const acc = document.getElementById('edit-bal-account').value;
+      const oldBal = Number(state.wallets[acc]) || 0;
+      const newBal = Math.max(0, Number(document.getElementById('edit-bal-amount').value) || 0);
+      const diff = newBal - oldBal;
+
+      if (Math.abs(diff) > 0.001) {
+        state.wallets[acc] = newBal;
+        state.transactions.unshift({
+          id: 'tx_arq_' + Date.now(),
+          type: diff > 0 ? 'ingreso' : 'egreso',
+          date: new Date().toISOString().slice(0, 10),
+          amount: Math.abs(diff),
+          category: 'Otros',
+          account: acc,
+          desc: `Ajuste de Caja / Arqueo (${diff > 0 ? 'Sobrante' : 'Faltante'})`,
+          itemizedTotal: 0
+        });
+        playSensorySound('success');
+        showToast(`Asiento de arqueo registrado (${diff > 0 ? '+' : '-'}${formatMoney(Math.abs(diff))}).`, 'success');
+      }
+      closeModal('modal-edit-balance');
+      saveState();
+      renderCajapp();
+    }
+
+    function executeRecurringRule(ruleId) {
+      const rule = state.recurringRules.find(r => r.id === ruleId);
+      if (!rule) return;
+      const amount = Number(rule.amount) || 0;
+      if (rule.type === 'egreso') {
+        if ((state.wallets[rule.account] || 0) < amount) {
+          playSensorySound('warn');
+          showToast('Saldo insuficiente en la cuenta asignada.', 'error');
+          return;
+        }
+        state.wallets[rule.account] -= amount;
+      } else {
+        state.wallets[rule.account] = (Number(state.wallets[rule.account]) || 0) + amount;
+      }
+      state.transactions.unshift({
+        id: 'tx_' + Date.now(),
+        recurringId: rule.id,
+        type: rule.type,
+        date: new Date().toISOString().slice(0, 10),
+        amount,
+        category: rule.category || (rule.type === 'ingreso' ? 'Comida' : 'Fijo'),
+        account: rule.account,
+        desc: rule.name,
+        itemizedTotal: 0
+      });
+      playSensorySound('success');
+      saveState();
+      renderCajapp();
+      triggerDopaminePulse('cajapp-wallets-grid');
+      showToast(`${rule.name} (${rule.type === 'ingreso' ? '+' : '-'}${formatMoney(amount)}) ejecutado.`, 'success');
+    }
+
+    function openTransferModal() {
+      refreshDynamicSelects();
+      document.getElementById('tr-amount').value = '';
+      document.getElementById('modal-transfer').classList.remove('hidden');
+    }
+
+    function executeTransfer() {
+      const from = document.getElementById('tr-from').value;
+      const to = document.getElementById('tr-to').value;
+      const amount = Number(document.getElementById('tr-amount').value);
+      if (from === to || !amount || amount <= 0) {
+        playSensorySound('warn');
+        showToast('Verificá cuentas origen/destino y monto válido.', 'error');
+        return;
+      }
+      if ((state.wallets[from] || 0) < amount) {
+        playSensorySound('warn');
+        showToast('Saldo insuficiente en la cuenta de origen.', 'error');
+        return;
+      }
+      state.wallets[from] -= amount;
+      state.wallets[to] = (Number(state.wallets[to]) || 0) + amount;
+      closeModal('modal-transfer');
+      playSensorySound('success');
+      saveState();
+      renderCajapp();
+      showToast(`Transferidos ${formatMoney(amount)}.`, 'success');
+    }
+
+    function openDebtManagerModal() {
+      renderDebtsList();
+      document.getElementById('modal-debts').classList.remove('hidden');
+    }
+
+    function handleAddDebt(e) {
+      e.preventDefault();
+      const creditor = document.getElementById('debt-creditor').value.trim();
+      const amount = Number(document.getElementById('debt-amount').value);
+      const dueDate = document.getElementById('debt-due').value || '';
+      if (!creditor || amount <= 0) return;
+      state.debts.push({ id: 'debt_' + Date.now(), creditor, amount, dueDate });
+      document.getElementById('debt-creditor').value = '';
+      document.getElementById('debt-amount').value = '';
+      document.getElementById('debt-due').value = '';
+      playSensorySound('success');
+      saveState();
+      renderDebtsList();
+      renderCajapp();
+    }
+
+    function payDebtQuota(id) {
+      const d = state.debts.find(x => x.id === id);
+      if (!d) return;
+      const freeAcc = state.accountDefs.find(a => a.scope === 'free') || { id: 'efectivo' };
+      const avail = Number(state.wallets[freeAcc.id]) || 0;
+      const pay = Math.min(d.amount, avail);
+      if (pay <= 0) {
+        playSensorySound('warn');
+        showToast('No tenés saldo disponible en cuenta libre para amortizar.', 'error');
+        return;
+      }
+      state.wallets[freeAcc.id] -= pay;
+      d.amount -= pay;
+      state.transactions.unshift({
+        id: 'tx_' + Date.now(),
+        type: 'egreso',
+        date: new Date().toISOString().slice(0, 10),
+        amount: pay,
+        category: 'Fijo',
+        account: freeAcc.id,
+        desc: `Amortización deuda: ${d.creditor}`,
+        itemizedTotal: 0
+      });
+      if (d.amount <= 0) {
+        state.debts = state.debts.filter(x => x.id !== id);
+        playSensorySound('celebrate');
+      } else {
+        playSensorySound('success');
+      }
+      saveState();
+      renderDebtsList();
+      renderCajapp();
+      showToast(`Amortizados ${formatMoney(pay)} a ${d.creditor}.`, 'success');
+    }
+
+    function renderDebtsList() {
+      const box = document.getElementById('debts-modal-list');
+      if (state.debts.length === 0) {
+        box.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">Sin deudas registradas.</p>';
+        return;
+      }
+      box.innerHTML = state.debts.map(d => {
+        const calUrl = buildGoogleCalendarUrl(`Pagar deuda: ${d.creditor}`, `Saldo pendiente: ${formatMoney(d.amount)}`, d.dueDate);
+        return `
+          <div class="flex items-center justify-between gap-2 bg-obsidian border border-white/10 rounded-xl p-3 text-xs">
+            <div>
+              <p class="font-bold text-white">${escapeHTML(d.creditor)} ${d.dueDate ? `<span class="text-[10px] text-slate-400 font-mono-num">(${escapeHTML(d.dueDate)})</span>` : ''}</p>
+              <p class="font-mono-num text-rose-300">${formatMoney(d.amount)}</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <a href="${calUrl}" target="_blank" title="Agendar vencimiento en Google Calendar" class="btn-glow-subtle px-2.5 py-1.5 rounded-lg text-[11px] text-sky-300">📅</a>
+              <button onclick="payDebtQuota('${escapeHTML(d.id)}')" class="btn-glow-bordo px-3 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer">
+                Amortizar
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function calculateRestockCost() {
+      const sz = state.config.householdSize || 1;
+      return state.inventory.reduce((acc, it) => {
+        const ideal = getIdealForItem(it, sz);
+        const missing = Math.max(0, ideal - (Number(it.currentStock) || 0));
+        return acc + missing * (Number(it.unitCost) || 0);
+      }, 0);
+    }
+
+    function renderCajapp() {
+      const selectedMonth = document.getElementById('cajapp-month-filter').value;
+      const monthTxs = state.transactions.filter(t => !selectedMonth || (t.date && t.date.startsWith(selectedMonth)));
+
+      // Render dinámico de billeteras + tarjeta de deudas
+      const walletsGrid = document.getElementById('cajapp-wallets-grid');
+      const walletCards = state.accountDefs.map(acc => {
+        const bal = Number(state.wallets[acc.id]) || 0;
+        const badgeClass = acc.scope === 'food'
+          ? 'bg-sky-500/15 text-sky-300'
+          : 'bg-emerald-500/15 text-emerald-300';
+        const badgeLabel = acc.scope === 'food' ? 'Alimentos' : 'Uso Libre';
+        const recRule = state.recurringRules.find(r => r.account === acc.id);
+        const quickBtn = recRule
+          ? `<button onclick="executeRecurringRule('${escapeHTML(recRule.id)}')" class="text-[11px] px-2.5 py-1 rounded-lg bg-bordo/40 hover:bg-bordo text-white font-medium cursor-pointer truncate max-w-[140px]">${escapeHTML(recRule.name)}</button>`
+          : '';
+        return `
+          <div class="card-luxury rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold block truncate">${escapeHTML(acc.name)}</span>
+                <p class="font-mono-num text-2xl font-bold text-white mt-1">${formatMoney(bal)}</p>
+              </div>
+              <span class="shrink-0 px-2 py-1 rounded-lg ${badgeClass} text-[10px] font-bold">${badgeLabel}</span>
+            </div>
+            <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+              <button onclick="openEditBalanceModal('${escapeHTML(acc.id)}')" class="text-[11px] text-champagne hover:underline cursor-pointer">Arqueo saldo</button>
+              ${quickBtn}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const totalDebt = state.debts.reduce((a, b) => a + Number(b.amount || 0), 0);
+      const debtCard = `
+        <div class="card-bordo rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+          <div class="flex items-start justify-between">
+            <div>
+              <span class="text-[11px] uppercase tracking-wider text-champagne/80 font-semibold">Deudas Acumuladas</span>
+              <p class="font-mono-num text-2xl font-bold text-rose-300 mt-1">${formatMoney(totalDebt)}</p>
+            </div>
+            <span class="px-2 py-1 rounded-lg bg-rose-500/20 text-rose-200 text-[10px] font-bold">${state.debts.length} activas</span>
+          </div>
+          <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+            <button onclick="openDebtManagerModal()" class="text-[11px] text-champagne hover:underline font-medium cursor-pointer">
+              Gestionar acreedores →
+            </button>
+          </div>
+        </div>
+      `;
+      walletsGrid.innerHTML = walletCards + debtCard;
+
+      // Barra rápida de recurrentes
+      const recBar = document.getElementById('quick-recurring-bar');
+      recBar.innerHTML = state.recurringRules.map(r => `
+        <button onclick="executeRecurringRule('${escapeHTML(r.id)}')" class="btn-glow-subtle px-3 py-1.5 rounded-xl text-[11px] font-semibold cursor-pointer">
+          ${r.type === 'ingreso' ? '+' : '-'} ${escapeHTML(r.name)} (${formatMoney(r.amount)})
+        </button>
+      `).join('');
+
+      // Cálculo de Flujo Mensual y Doble Indicador Diario (Efectivo Libre vs Alimentación)
+      const monthIn = monthTxs.filter(t => t.type === 'ingreso').reduce((a, b) => a + Number(b.amount), 0);
+      const monthOut = monthTxs.filter(t => t.type === 'egreso').reduce((a, b) => a + Number(b.amount), 0);
+      const net = monthIn - monthOut;
+      document.getElementById('cajapp-month-in').textContent = formatMoney(monthIn);
+      document.getElementById('cajapp-month-out').textContent = formatMoney(monthOut);
+      document.getElementById('cajapp-month-net').textContent = (net >= 0 ? '+' : '') + formatMoney(net);
+
+      // Días restantes hasta el último día del mes calendario
+      const now = new Date();
+      const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      const daysLeft = Math.max(1, daysInMonth - now.getDate() + 1);
+      document.getElementById('cajapp-days-left-badge').textContent = `${daysLeft} días al cierre`;
+
+      // 1) Pool Efectivo Libre
+      const freeAccIds = state.accountDefs.filter(a => a.scope === 'free').map(a => a.id);
+      const freePool = freeAccIds.reduce((sum, id) => sum + (Number(state.wallets[id]) || 0), 0);
+
+      // Fijos recurrentes pendientes del mes en cuentas libres
+      const pendingFijos = state.recurringRules
+        .filter(r => r.type === 'egreso' && freeAccIds.includes(r.account))
+        .reduce((sum, r) => {
+          const paid = monthTxs.some(t => t.type === 'egreso' && (t.recurringId === r.id || t.desc.toLowerCase().includes(r.name.toLowerCase())));
+          return sum + (paid ? 0 : Number(r.amount) || 0);
+        }, 0);
+
+      const netFreeAvailable = Math.max(0, freePool - pendingFijos);
+      document.getElementById('cajapp-free-pool').textContent = formatMoney(freePool);
+      document.getElementById('cajapp-reserved-fijos').textContent = formatMoney(pendingFijos);
+      document.getElementById('cajapp-daily-free').textContent = `${formatMoney(netFreeAvailable / daysLeft)} / día`;
+
+      // 2) Pool Alimentación (MIDES + Tickets + cuentas restringidas)
+      const foodAccIds = state.accountDefs.filter(a => a.scope === 'food').map(a => a.id);
+      const foodPool = foodAccIds.reduce((sum, id) => sum + (Number(state.wallets[id]) || 0), 0);
+      const restockEst = calculateRestockCost();
+      document.getElementById('cajapp-food-pool').textContent = formatMoney(foodPool);
+      document.getElementById('cajapp-restock-est').textContent = formatMoney(restockEst);
+      document.getElementById('cajapp-daily-food').textContent = `${formatMoney(foodPool / daysLeft)} / día`;
+
+      // Topes por categoría
+      const catSpend = {};
+      monthTxs.filter(t => t.type === 'egreso').forEach(t => {
+        catSpend[t.category] = (catSpend[t.category] || 0) + Number(t.amount);
+      });
+
+      const budgetsBox = document.getElementById('category-budgets-list');
+      budgetsBox.innerHTML = state.categoryDefs.map(catObj => {
+        const limit = Number(catObj.budget) || 0;
+        const spent = catSpend[catObj.name] || 0;
+        const pct = limit > 0 ? Math.min(100, Math.round((spent / limit) * 100)) : 0;
+        const barColor = pct >= 90 ? 'bg-rose-500' : pct >= 70 ? 'bg-amber-400' : 'bg-emerald-500';
+        return `
+          <div class="bg-obsidian/70 border border-white/10 rounded-xl p-2.5">
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-slate-300 font-medium">${escapeHTML(catObj.name)}</span>
+              <span class="font-mono-num text-slate-400">${formatMoney(spent)} / ${formatMoney(limit)}</span>
+            </div>
+            <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+              <div class="${barColor} h-full transition-all duration-300" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Tabla de movimientos
+      const filteredTxs = monthTxs.filter(t => {
+        if (cajappFilter === 'all') return true;
+        if (cajappFilter === 'ingreso' || cajappFilter === 'egreso') return t.type === cajappFilter;
+        return t.account === cajappFilter;
+      });
+
+      const tbody = document.getElementById('cajapp-tx-tbody');
+      if (filteredTxs.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-500">No hay movimientos en este período o filtro.</td></tr>';
+      } else {
+        tbody.innerHTML = filteredTxs.map(t => {
+          const isOut = t.type === 'egreso';
+          const accObj = state.accountDefs.find(a => a.id === t.account);
+          const accLabel = accObj ? accObj.name : t.account;
+          const itemizedBadge = (isOut && t.itemizedTotal > 0)
+            ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[10px] font-mono-num">Desglose: ${formatMoney(t.itemizedTotal)}</span>`
+            : `<span class="text-slate-600 text-[10px]">—</span>`;
+          return `
+            <tr class="hover:bg-white/[0.02]">
+              <td class="py-2.5 px-2.5 font-mono-num text-slate-400 whitespace-nowrap">${escapeHTML(t.date)}</td>
+              <td class="py-2.5 px-2.5 font-medium text-white">${escapeHTML(t.desc)}</td>
+              <td class="py-2.5 px-2.5 text-slate-300">${escapeHTML(t.category)}</td>
+              <td class="py-2.5 px-2.5"><span class="px-2 py-0.5 rounded-lg bg-white/5 text-slate-300 text-[11px] whitespace-nowrap">${escapeHTML(accLabel)}</span></td>
+              <td class="py-2.5 px-2.5">${itemizedBadge}</td>
+              <td class="py-2.5 px-2.5 text-right font-mono-num font-bold whitespace-nowrap ${isOut ? 'text-rose-400' : 'text-emerald-400'}">
+                ${isOut ? '-' : '+'}${formatMoney(t.amount)}
+              </td>
+              <td class="py-2.5 px-2.5 text-right whitespace-nowrap space-x-2">
+                <button onclick="openEditTransactionModal('${escapeHTML(t.id)}')" class="text-slate-400 hover:text-champagne cursor-pointer" title="Editar">✎</button>
+                <button onclick="deleteTransaction('${escapeHTML(t.id)}')" class="text-slate-500 hover:text-rose-400 cursor-pointer" title="Eliminar">✕</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      renderCajappCharts(catSpend);
+    }
+
+    function renderCajappCharts(catSpend) {
+      const ctxCat = document.getElementById('chart-cajapp-categories');
+      const ctxWal = document.getElementById('chart-cajapp-wallets');
+      if (!ctxCat || !ctxWal || typeof Chart === 'undefined') return;
+
+      if (chartCatInstance) chartCatInstance.destroy();
+      const catLabels = Object.keys(catSpend);
+      const catValues = Object.values(catSpend);
+      chartCatInstance = new Chart(ctxCat, {
+        type: 'doughnut',
+        data: {
+          labels: catLabels.length ? catLabels : ['Sin gastos'],
+          datasets: [{
+            data: catValues.length ? catValues : [1],
+            backgroundColor: catValues.length ? ['#800020', '#e2c792', '#38bdf8', '#10b981', '#f59e0b', '#a855f7'] : ['#27272a'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'right', labels: { color: '#cbd5e1', font: { size: 10 } } } }
+        }
+      });
+
+      if (chartWalletInstance) chartWalletInstance.destroy();
+      chartWalletInstance = new Chart(ctxWal, {
+        type: 'bar',
+        data: {
+          labels: state.accountDefs.map(a => a.name),
+          datasets: [{
+            label: 'Saldo ($)',
+            data: state.accountDefs.map(a => Number(state.wallets[a.id]) || 0),
+            backgroundColor: state.accountDefs.map(a => a.scope === 'food' ? '#38bdf8' : '#10b981'),
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { display: false } },
+            y: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // MÓDULO 2: INVENTAPP + ESCÁNER OCR DE TICKETS CON GEMINI IA
+    // =========================================================================
+    function getIdealForItem(item, size) {
+      if (size === 1) return Number(item.ideal1) || 0;
+      if (size === 2) return Number(item.ideal2) || 0;
+      return Number(item.ideal3) || 0;
+    }
+
+    function setHouseholdSize(sz) {
+      state.config.householdSize = sz;
+      playSensorySound('tick');
+      saveState();
+      renderInventapp();
+    }
+
+    function setInvFilter(filter) {
+      invFilter = filter;
+      document.querySelectorAll('#inv-slicers .slicer-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.filter === filter);
+      });
+      renderInventapp();
+    }
+
+    function triggerTicketScanner() {
+      if (!state.config.geminiApiKey) {
+        playSensorySound('warn');
+        showToast('Configurá tu API Key de Gemini en Ajustes (⚙️ → IA & Seguridad) para escanear tickets.', 'info');
+        openMasterConfigModal('system');
+        return;
+      }
+      document.getElementById('ticket-scan-input').click();
+    }
+
+    async function handleTicketImageUpload(e) {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+
+      const apiKey = (state.config.geminiApiKey || '').trim();
+      if (!apiKey) {
+        showToast('Falta configurar la API Key de Gemini.', 'error');
+        return;
+      }
+
+      const statusBox = document.getElementById('ticket-scan-status');
+      const statusMsg = document.getElementById('ticket-scan-msg');
+      statusBox.classList.remove('hidden');
+      statusMsg.textContent = 'Leyendo ticket con Gemini IA...';
+
+      try {
+        const base64Data = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result.split(',')[1]);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+
+        const knownProducts = state.inventory.map(i => i.name).join(', ');
+        const prompt = `Sos un asistente contable en Uruguay. Analizá la foto de este ticket de supermercado uruguayo (ej. El Clon, Tata, Tienda Inglesa, Devoto, Disco, etc.). Extraé cada producto comprado, su cantidad numérica y el precio subtotal final de esa línea en pesos uruguayos. Si el nombre abreviado coincide con alguno de mi inventario [${knownProducts}], normalizalo a ese nombre exacto.`;
+
+        const payload = {
+          contents: [{
+            role: 'user',
+            parts: [
+              { text: prompt },
+              { inlineData: { mimeType: file.type || 'image/jpeg', data: base64Data } }
+            ]
+          }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: 'OBJECT',
+              properties: {
+                store: { type: 'STRING' },
+                items: {
+                  type: 'ARRAY',
+                  items: {
+                    type: 'OBJECT',
+                    properties: {
+                      name: { type: 'STRING' },
+                      qty: { type: 'NUMBER' },
+                      subtotal: { type: 'NUMBER' }
+                    },
+                    required: ['name', 'qty', 'subtotal']
+                  }
+                }
+              },
+              required: ['items']
+            }
+          }
+        };
+
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await res.json();
+        const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!jsonText) throw new Error(result?.error?.message || 'No se pudo interpretar el ticket.');
+
+        const parsed = JSON.parse(jsonText);
+        const extracted = parsed.items || [];
+        if (extracted.length === 0) {
+          throw new Error('No se detectaron líneas de productos legibles.');
+        }
+
+        extracted.forEach(item => {
+          batchDraftItems.push({
+            id: 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            name: String(item.name || 'Producto').trim(),
+            qty: Math.max(0.1, Number(item.qty) || 1),
+            price: Math.max(0, Number(item.subtotal) || 0),
+            toStock: true,
+            toCajapp: (Number(item.subtotal) || 0) > 0
+          });
+        });
+
+        renderBatchList();
+        playSensorySound('celebrate');
+        showToast(`✓ Ticket leído (${parsed.store || 'Comercio'}): ${extracted.length} ítems cargados al borrador.`, 'success');
+      } catch (err) {
+        playSensorySound('warn');
+        showToast(`Error al escanear ticket: ${err.message}`, 'error');
+      } finally {
+        statusBox.classList.add('hidden');
+      }
+    }
+
+    function loadManuscriptTemplate() {
+      const template = [
+        { name: 'Azúcar', supplier: '', priority: 'I', category: 'Despensa', rotation: 'B', unit: 'BSA', ideal1: 2, ideal2: 3, ideal3: 4 },
+        { name: 'Yerba', supplier: '', priority: 'O', category: 'Despensa', rotation: 'B', unit: 'PQT', ideal1: 1, ideal2: 2, ideal3: 3 },
+        { name: 'Jabón', supplier: 'TCHUY', priority: 'I', category: 'Limpiar', rotation: 'A', unit: 'UDS', ideal1: 4, ideal2: 8, ideal3: 8 },
+        { name: 'Café', supplier: '', priority: 'I', category: 'Despensa', rotation: 'A', unit: 'CJA', ideal1: 10, ideal2: 10, ideal3: 10 },
+        { name: 'Huevos', supplier: 'MICA', priority: 'I', category: 'Despensa', rotation: 'A', unit: 'MAP', ideal1: 2, ideal2: 2, ideal3: 3 },
+        { name: 'Harina', supplier: 'MICA', priority: 'O', category: 'Despensa', rotation: 'B', unit: 'PQT', ideal1: 2, ideal2: 4, ideal3: 4 },
+        { name: 'Fideos', supplier: 'TCHUY', priority: 'I', category: 'Despensa', rotation: 'A', unit: 'PQT', ideal1: 6, ideal2: 10, ideal3: 12 },
+        { name: 'Arroz', supplier: 'CLON', priority: 'I', category: 'Despensa', rotation: 'B', unit: 'KG', ideal1: 5, ideal2: 5, ideal3: 5 },
+        { name: 'Aceite', supplier: 'MICA', priority: 'I', category: 'Despensa', rotation: 'B', unit: 'BTL', ideal1: 2, ideal2: 3, ideal3: 5 },
+        { name: 'Sal', supplier: '', priority: 'I', category: 'Despensa', rotation: 'B', unit: 'BSA', ideal1: 1, ideal2: 2, ideal3: 2 },
+        { name: 'Té', supplier: '', priority: 'O', category: 'Despensa', rotation: 'B', unit: 'PQT', ideal1: 5, ideal2: 5, ideal3: 5 },
+        { name: 'Talco', supplier: '', priority: 'I', category: 'Limpiar', rotation: 'A', unit: 'BSA', ideal1: 3, ideal2: 6, ideal3: 6 },
+        { name: 'PH (Papel Higiénico)', supplier: '', priority: 'I', category: 'Limpiar', rotation: 'A', unit: 'UDS', ideal1: 8, ideal2: 16, ideal3: 16 },
+        { name: 'Pulpa', supplier: 'TCHUY', priority: 'O', category: 'Despensa', rotation: 'B', unit: 'CJA', ideal1: 2, ideal2: 12, ideal3: 12 },
+        { name: 'Royal', supplier: '', priority: 'O', category: 'Despensa', rotation: 'B', unit: 'BSA', ideal1: 2, ideal2: 4, ideal3: 4 },
+        { name: 'Atún', supplier: 'CLON', priority: 'I', category: 'Despensa', rotation: 'A', unit: 'LTA', ideal1: 4, ideal2: 4, ideal3: 4 },
+        { name: 'Bondiola', supplier: 'TING', priority: 'I', category: 'Comer', rotation: 'A', unit: 'KG', ideal1: 4, ideal2: 8, ideal3: 10 },
+        { name: 'Pollo', supplier: '', priority: 'I', category: 'Comer', rotation: 'A', unit: 'KG', ideal1: 2, ideal2: 4, ideal3: 6 },
+        { name: 'Mayonesa', supplier: '', priority: 'I', category: 'Despensa', rotation: 'B', unit: 'PQT', ideal1: 2, ideal2: 2, ideal3: 2 },
+        { name: 'Banana', supplier: '', priority: 'I', category: 'Comer', rotation: 'A', unit: 'KG', ideal1: 2, ideal2: 2, ideal3: 2 },
+        { name: 'Manzana', supplier: '', priority: 'O', category: 'Comer', rotation: 'A', unit: 'KG', ideal1: 1, ideal2: 1, ideal3: 1 },
+        { name: 'Orégano', supplier: 'CLON', priority: 'I', category: 'Despensa', rotation: 'B', unit: 'BSA', ideal1: 1, ideal2: 1, ideal3: 1 },
+        { name: 'Adobo', supplier: 'CLON', priority: 'I', category: 'Despensa', rotation: 'B', unit: 'BSA', ideal1: 1, ideal2: 1, ideal3: 1 },
+        { name: 'Ajil', supplier: 'CLON', priority: 'I', category: 'Despensa', rotation: 'B', unit: 'BSA', ideal1: 1, ideal2: 1, ideal3: 1 },
+        { name: 'Papa', supplier: '', priority: 'I', category: 'Comer', rotation: 'A', unit: 'KG', ideal1: 2, ideal2: 2, ideal3: 2 },
+        { name: 'Boniato', supplier: '', priority: 'O', category: 'Comer', rotation: 'A', unit: 'KG', ideal1: 1, ideal2: 1, ideal3: 1 },
+        { name: 'Shampoo', supplier: '', priority: 'O', category: 'Limpiar', rotation: 'B', unit: 'BTL', ideal1: 1, ideal2: 2, ideal3: 2 },
+        { name: 'Ketchup', supplier: '', priority: 'O', category: 'Despensa', rotation: 'B', unit: 'PQT', ideal1: 2, ideal2: 2, ideal3: 2 },
+        { name: 'Grasa', supplier: 'CLON', priority: 'O', category: 'Despensa', rotation: 'B', unit: 'PQT', ideal1: 2, ideal2: 4, ideal3: 4 }
+      ];
+
+      let added = 0;
+      template.forEach((row, idx) => {
+        const exists = state.inventory.some(it => it.name.toLowerCase() === row.name.toLowerCase());
+        if (!exists) {
+          state.inventory.push({
+            id: 'inv_' + Date.now() + '_' + idx,
+            ...row,
+            currentStock: 0,
+            unitCost: 0
+          });
+          added++;
+        }
+      });
+
+      if (added > 0) playSensorySound('celebrate');
+      saveState();
+      renderInventapp();
+      showToast(added > 0 ? `Se cargaron ${added} productos de tu planilla.` : 'Tu planilla ya estaba cargada.', 'success');
+    }
+
+    function handleAddInventoryItem(e) {
+      e.preventDefault();
+      const name = document.getElementById('inv-new-name').value.trim();
+      if (!name) return;
+      state.inventory.push({
+        id: 'inv_' + Date.now(),
+        name,
+        unit: document.getElementById('inv-new-unit').value.trim().toUpperCase() || 'UDS',
+        category: document.getElementById('inv-new-cat').value,
+        priority: document.getElementById('inv-new-prio').value,
+        rotation: document.getElementById('inv-new-rot').value,
+        ideal1: Number(document.getElementById('inv-new-i1').value) || 0,
+        ideal2: Number(document.getElementById('inv-new-i2').value) || 0,
+        ideal3: Number(document.getElementById('inv-new-i3').value) || 0,
+        currentStock: Number(document.getElementById('inv-new-curr').value) || 0,
+        supplier: document.getElementById('inv-new-sup').value.trim().toUpperCase(),
+        unitCost: Number(document.getElementById('inv-new-cost').value) || 0
+      });
+      e.target.reset();
+      document.getElementById('inv-new-unit').value = 'UDS';
+      playSensorySound('success');
+      saveState();
+      renderInventapp();
+      showToast(`"${name}" agregado al inventario.`, 'success');
+    }
+
+    function adjustStockDelta(id, delta) {
+      const item = state.inventory.find(i => i.id === id);
+      if (!item) return;
+      item.currentStock = Math.max(0, (Number(item.currentStock) || 0) + delta);
+      const sz = state.config.householdSize || 1;
+      if (delta > 0 && item.currentStock === getIdealForItem(item, sz)) {
+        playSensorySound('celebrate');
+      } else {
+        playSensorySound('tick');
+      }
+      saveState();
+      renderInventapp();
+    }
+
+    function updateActiveIdealCell(id, value) {
+      const item = state.inventory.find(i => i.id === id);
+      if (!item) return;
+      const sz = state.config.householdSize || 1;
+      const num = Math.max(0, Number(value) || 0);
+      if (sz === 1) item.ideal1 = num;
+      else if (sz === 2) item.ideal2 = num;
+      else item.ideal3 = num;
+      saveState();
+      renderInventapp();
+    }
+
+    function updateInventoryCell(id, field, value) {
+      const item = state.inventory.find(i => i.id === id);
+      if (!item) return;
+      item[field] = Math.max(0, Number(value) || 0);
+      saveState();
+      renderInventapp();
+    }
+
+    function openEditInventoryModal(id) {
+      const it = state.inventory.find(i => i.id === id);
+      if (!it) return;
+      document.getElementById('edit-inv-id').value = it.id;
+      document.getElementById('edit-inv-name').value = it.name;
+      document.getElementById('edit-inv-unit').value = it.unit || 'UDS';
+      document.getElementById('edit-inv-cat').value = it.category || 'Despensa';
+      document.getElementById('edit-inv-prio').value = it.priority || 'I';
+      document.getElementById('edit-inv-rot').value = it.rotation || 'A';
+      document.getElementById('edit-inv-i1').value = it.ideal1 ?? 1;
+      document.getElementById('edit-inv-i2').value = it.ideal2 ?? 2;
+      document.getElementById('edit-inv-i3').value = it.ideal3 ?? 3;
+      document.getElementById('edit-inv-curr').value = it.currentStock ?? 0;
+      document.getElementById('edit-inv-sup').value = it.supplier || '';
+      document.getElementById('edit-inv-cost').value = it.unitCost ?? 0;
+      document.getElementById('modal-edit-inv').classList.remove('hidden');
+    }
+
+    function saveEditedInventoryItem(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-inv-id').value;
+      const it = state.inventory.find(i => i.id === id);
+      if (!it) return;
+      it.name = document.getElementById('edit-inv-name').value.trim();
+      it.unit = document.getElementById('edit-inv-unit').value.trim().toUpperCase() || 'UDS';
+      it.category = document.getElementById('edit-inv-cat').value;
+      it.priority = document.getElementById('edit-inv-prio').value;
+      it.rotation = document.getElementById('edit-inv-rot').value;
+      it.ideal1 = Math.max(0, Number(document.getElementById('edit-inv-i1').value) || 0);
+      it.ideal2 = Math.max(0, Number(document.getElementById('edit-inv-i2').value) || 0);
+      it.ideal3 = Math.max(0, Number(document.getElementById('edit-inv-i3').value) || 0);
+      it.currentStock = Math.max(0, Number(document.getElementById('edit-inv-curr').value) || 0);
+      it.supplier = document.getElementById('edit-inv-sup').value.trim().toUpperCase();
+      it.unitCost = Math.max(0, Number(document.getElementById('edit-inv-cost').value) || 0);
+
+      closeModal('modal-edit-inv');
+      playSensorySound('success');
+      saveState();
+      renderInventapp();
+      showToast('Producto actualizado.', 'success');
+    }
+
+    function deleteInventoryItem(id) {
+      const item = state.inventory.find(i => i.id === id);
+      if (!item) return;
+      openConfirmModal('Eliminar producto', `¿Quitar "${item.name}" del inventario?`, () => {
+        state.inventory = state.inventory.filter(i => i.id !== id);
+        playSensorySound('tick');
+        saveState();
+        renderInventapp();
+      });
+    }
+
+    // --- Lote de Carga Múltiple ---
+    function addItemToBatch() {
+      const name = document.getElementById('batch-item-name').value.trim();
+      const qty = Number(document.getElementById('batch-item-qty').value) || 1;
+      const price = Math.max(0, Number(document.getElementById('batch-item-price').value) || 0);
+      if (!name || qty <= 0) return;
+
+      batchDraftItems.push({
+        id: 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name,
+        qty,
+        price,
+        toStock: true,
+        toCajapp: price > 0
+      });
+
+      document.getElementById('batch-item-name').value = '';
+      document.getElementById('batch-item-qty').value = '1';
+      document.getElementById('batch-item-price').value = '';
+      playSensorySound('tick');
+      renderBatchList();
+    }
+
+    function toggleBatchItemFlag(id, flag) {
+      const it = batchDraftItems.find(x => x.id === id);
+      if (it) {
+        it[flag] = !it[flag];
+        renderBatchList();
+      }
+    }
+
+    function removeBatchItem(id) {
+      batchDraftItems = batchDraftItems.filter(x => x.id !== id);
+      renderBatchList();
+    }
+
+    function toggleBatchInvoiceSelect() {
+      const mode = document.getElementById('batch-cajapp-mode').value;
+      document.getElementById('batch-wallet-wrap').classList.toggle('hidden', mode !== 'new_expense');
+      document.getElementById('batch-invoice-wrap').classList.toggle('hidden', mode !== 'link_existing');
+    }
+
+    function renderBatchList() {
+      const box = document.getElementById('batch-list-container');
+      const totalCajapp = batchDraftItems.filter(x => x.toCajapp).reduce((a, b) => a + b.price, 0);
+      document.getElementById('batch-summary-text').textContent = `Total CAJAPP: ${formatMoney(totalCajapp)}`;
+
+      if (batchDraftItems.length === 0) {
+        box.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">Escaneá un ticket o agregá productos arriba...</p>';
+        return;
+      }
+
+      box.innerHTML = batchDraftItems.map(it => `
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-cardbg border border-white/10 rounded-xl px-3 py-2 text-xs">
+          <div>
+            <span class="font-bold text-white">${escapeHTML(it.name)}</span>
+            <span class="font-mono-num text-slate-400 ml-1">x${it.qty}</span>
+            ${it.price > 0 ? `<span class="font-mono-num text-champagne ml-2">${formatMoney(it.price)}</span>` : ''}
+          </div>
+          <div class="flex items-center gap-3">
+            <label class="inline-flex items-center gap-1 text-[11px] text-emerald-300 cursor-pointer">
+              <input type="checkbox" ${it.toStock ? 'checked' : ''} onchange="toggleBatchItemFlag('${escapeHTML(it.id)}', 'toStock')" class="accent-emerald-500" />
+              Stock
+            </label>
+            <label class="inline-flex items-center gap-1 text-[11px] text-amber-300 cursor-pointer">
+              <input type="checkbox" ${it.toCajapp ? 'checked' : ''} onchange="toggleBatchItemFlag('${escapeHTML(it.id)}', 'toCajapp')" class="accent-amber-500" />
+              CAJAPP
+            </label>
+            <button onclick="removeBatchItem('${escapeHTML(it.id)}')" class="text-slate-500 hover:text-rose-400 cursor-pointer">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function processBatchCommit() {
+      if (batchDraftItems.length === 0) {
+        playSensorySound('warn');
+        showToast('Agregá al menos un ítem al borrador.', 'error');
+        return;
+      }
+
+      const mode = document.getElementById('batch-cajapp-mode').value;
+      const wallet = document.getElementById('batch-wallet').value;
+      const existingTxId = document.getElementById('batch-existing-tx').value;
+      const cajappItems = batchDraftItems.filter(x => x.toCajapp && x.price > 0);
+      const totalCajapp = cajappItems.reduce((a, b) => a + b.price, 0);
+
+      if (totalCajapp > 0) {
+        if (mode === 'new_expense') {
+          if ((state.wallets[wallet] || 0) < totalCajapp) {
+            playSensorySound('warn');
+            showToast('Saldo insuficiente en la cuenta seleccionada.', 'error');
+            return;
+          }
+          state.wallets[wallet] -= totalCajapp;
+          state.transactions.unshift({
+            id: 'tx_' + Date.now(),
+            type: 'egreso',
+            date: new Date().toISOString().slice(0, 10),
+            amount: totalCajapp,
+            category: 'Comida',
+            account: wallet,
+            desc: `Surtido (${cajappItems.map(i => i.name).slice(0, 4).join(', ')}${cajappItems.length > 4 ? '...' : ''})`,
+            itemizedTotal: totalCajapp
+          });
+        } else if (mode === 'link_existing' && existingTxId) {
+          const tx = state.transactions.find(t => t.id === existingTxId);
+          if (tx) {
+            tx.itemizedTotal = (Number(tx.itemizedTotal) || 0) + totalCajapp;
+          }
+        }
+      }
+
+      batchDraftItems.filter(x => x.toStock).forEach(b => {
+        const existing = state.inventory.find(i => i.name.toLowerCase() === b.name.toLowerCase());
+        const unitPrice = b.qty > 0 && b.price > 0 ? Math.round(b.price / b.qty) : 0;
+        if (existing) {
+          existing.currentStock = (Number(existing.currentStock) || 0) + b.qty;
+          if (unitPrice > 0) {
+            existing.prevCost = existing.unitCost || 0;
+            existing.unitCost = unitPrice;
+          }
+        } else {
+          state.inventory.push({
+            id: 'inv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+            name: b.name,
+            unit: 'UDS',
+            category: 'Despensa',
+            priority: 'I',
+            rotation: 'A',
+            ideal1: 1,
+            ideal2: 2,
+            ideal3: 3,
+            currentStock: b.qty,
+            supplier: '',
+            unitCost: unitPrice,
+            prevCost: 0
+          });
+        }
+      });
+
+      batchDraftItems = [];
+      renderBatchList();
+      playSensorySound('celebrate');
+      saveState();
+      renderInventapp();
+      showToast('✓ Lote confirmado en Stock y Finanzas.', 'success');
+    }
+
+    // --- Lista WhatsApp + Google Calendar ---
+    function buildReplenishmentText() {
+      const sz = state.config.householdSize || 1;
+      const missingItems = state.inventory
+        .map(it => ({ ...it, ideal: getIdealForItem(it, sz), missing: Math.max(0, getIdealForItem(it, sz) - (Number(it.currentStock) || 0)) }))
+        .filter(it => it.missing > 0);
+
+      if (missingItems.length === 0) return '';
+      const lines = missingItems.map(it => `• ${it.name}: ${it.missing} ${it.unit}${it.supplier ? ` (${it.supplier})` : ''}`);
+      return `🛒 *Lista Súper ERPersonal (${sz} Pers.)*\n` + lines.join('\n');
+    }
+
+    function fallbackCopyText(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+      return ok;
+    }
+
+    function openWhatsAppListModal() {
+      const text = buildReplenishmentText();
+      if (!text) {
+        playSensorySound('celebrate');
+        showToast('¡Stock Ideal al 100%! No tenés faltantes.', 'success');
+        return;
+      }
+      document.getElementById('wpp-modal-phone').value = state.config.whatsappPhone || '';
+      document.getElementById('wpp-modal-text').value = text;
+      prepareDirectWppHref();
+      document.getElementById('modal-whatsapp-list').classList.remove('hidden');
+    }
+
+    function prepareDirectWppHref() {
+      const rawPhone = (document.getElementById('wpp-modal-phone')?.value || '').replace(/\D/g, '');
+      const text = document.getElementById('wpp-modal-text')?.value || '';
+      if (rawPhone !== (state.config.whatsappPhone || '')) {
+        state.config.whatsappPhone = rawPhone;
+        saveState();
+      }
+      const link = document.getElementById('wpp-modal-direct-link');
+      if (link) {
+        link.href = rawPhone
+          ? `https://api.whatsapp.com/send?phone=${rawPhone}&text=${encodeURIComponent(text)}`
+          : `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+      }
+      const calLink = document.getElementById('wpp-calendar-link');
+      if (calLink) {
+        calLink.href = buildGoogleCalendarUrl('Surtido Súper (ERPersonal)', text);
+      }
+    }
+
+    function copyTextFromModal() {
+      const text = document.getElementById('wpp-modal-text')?.value || '';
+      if (fallbackCopyText(text)) {
+        playSensorySound('success');
+        showToast('Lista copiada al portapapeles.', 'success');
+      }
+    }
+
+    function renderInventapp() {
+      const sz = state.config.householdSize || 1;
+      document.getElementById('inv-active-mode-label').textContent = `${sz}P`;
+      [1, 2, 3].forEach(n => {
+        const b = document.getElementById(`btn-hh-${n}`);
+        b.className = n === sz
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-bordo text-white shadow cursor-pointer'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white cursor-pointer';
+      });
+
+      const dl = document.getElementById('inventory-datalist');
+      dl.innerHTML = state.inventory.map(i => `<option value="${escapeHTML(i.name)}">`).join('');
+
+      const txSel = document.getElementById('batch-existing-tx');
+      const expenses = state.transactions.filter(t => t.type === 'egreso').slice(0, 20);
+      txSel.innerHTML = expenses.length
+        ? expenses.map(t => `<option value="${escapeHTML(t.id)}">${escapeHTML(t.date)} · ${escapeHTML(t.desc)} (${formatMoney(t.amount)})</option>`).join('')
+        : '<option value="">Sin gastos previos en CAJAPP</option>';
+
+      let totalIdeal = 0, totalCovered = 0, missingCount = 0, restockCost = 0, stockValue = 0;
+      state.inventory.forEach(it => {
+        const ideal = getIdealForItem(it, sz);
+        const curr = Number(it.currentStock) || 0;
+        const cost = Number(it.unitCost) || 0;
+        totalIdeal += ideal;
+        totalCovered += Math.min(curr, ideal);
+        if (curr < ideal) {
+          missingCount++;
+          restockCost += (ideal - curr) * cost;
+        }
+        stockValue += curr * cost;
+      });
+
+      const pct = totalIdeal > 0 ? Math.round((totalCovered / totalIdeal) * 100) : 100;
+      document.getElementById('inv-kpi-coverage').textContent = `${pct}%`;
+      document.getElementById('inv-kpi-units').textContent = `Cubierto: ${totalCovered} / Ideal: ${totalIdeal}`;
+      document.getElementById('inv-kpi-missing-count').textContent = missingCount;
+      document.getElementById('inv-kpi-restock-cost').textContent = formatMoney(restockCost);
+      document.getElementById('inv-kpi-stock-value').textContent = formatMoney(stockValue);
+
+      const items = state.inventory.filter(it => {
+        const ideal = getIdealForItem(it, sz);
+        const curr = Number(it.currentStock) || 0;
+        if (invFilter === 'all') return true;
+        if (invFilter === 'missing') return curr < ideal;
+        if (invFilter === 'I') return it.priority === 'I';
+        return it.category === invFilter;
+      });
+
+      const tbody = document.getElementById('inv-tbody');
+      if (items.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-500">No hay ítems en este filtro.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = items.map(it => {
+        const ideal = getIdealForItem(it, sz);
+        const curr = Number(it.currentStock) || 0;
+        const diff = curr - ideal;
+        let diffBadge = `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-mono-num text-[11px]">OK</span>`;
+        if (diff < 0) diffBadge = `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-mono-num font-bold text-[11px]">${diff}</span>`;
+        else if (diff > 0) diffBadge = `<span class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-mono-num text-[11px]">+${diff}</span>`;
+
+        const rubCode = it.category === 'Comer' ? '1' : it.category === 'Limpiar' ? '2' : '3';
+        const priceTrend = (it.prevCost > 0 && it.unitCost > it.prevCost)
+          ? '<span class="text-rose-400 text-[10px]" title="Subió respecto a compra anterior">↑</span>'
+          : (it.prevCost > 0 && it.unitCost < it.prevCost)
+            ? '<span class="text-emerald-400 text-[10px]" title="Bajó respecto a compra anterior">↓</span>'
+            : '';
+
+        return `
+          <tr class="hover:bg-white/[0.02]">
+            <td class="py-2 px-2">
+              <div class="font-bold text-white">${escapeHTML(it.name)} <span class="text-[10px] text-slate-500 font-normal">(${escapeHTML(it.unit)})</span></div>
+              <div class="sm:hidden text-[10px] text-slate-400">${escapeHTML(it.supplier || '')} · ${escapeHTML(it.priority || 'I')}-${rubCode}-${escapeHTML(it.rotation || 'A')}</div>
+            </td>
+            <td class="py-2 px-2 hidden sm:table-cell text-[11px] text-slate-400">
+              ${escapeHTML(it.supplier || '—')} <span class="ml-1 font-mono-num text-slate-500">[${escapeHTML(it.priority || 'I')}·${rubCode}·${escapeHTML(it.rotation || 'A')}]</span>
+            </td>
+            <td class="py-2 px-1 text-center">
+              <input type="number" min="0" step="any" value="${ideal}" onchange="updateActiveIdealCell('${escapeHTML(it.id)}', this.value)" class="w-12 bg-obsidian border border-champagne/40 rounded-lg px-1 py-1 text-center font-mono-num text-xs text-white" />
+            </td>
+            <td class="py-2 px-1 text-center">
+              <div class="inline-flex items-center gap-1">
+                <button onclick="adjustStockDelta('${escapeHTML(it.id)}', -1)" class="w-6 h-6 rounded-lg bg-white/5 hover:bg-rose-500/30 text-slate-300 font-bold cursor-pointer">-</button>
+                <input type="number" min="0" step="any" value="${curr}" onchange="updateInventoryCell('${escapeHTML(it.id)}', 'currentStock', this.value)" class="w-12 bg-obsidian border border-emerald-500/40 rounded-lg px-1 py-1 text-center font-mono-num font-bold text-xs text-emerald-300" />
+                <button onclick="adjustStockDelta('${escapeHTML(it.id)}', 1)" class="w-6 h-6 rounded-lg bg-white/5 hover:bg-emerald-500/30 text-slate-300 font-bold cursor-pointer">+</button>
+              </div>
+            </td>
+            <td class="py-2 px-1 text-center">${diffBadge}</td>
+            <td class="py-2 px-2 text-right hidden md:table-cell">
+              ${priceTrend}
+              <input type="number" min="0" step="any" value="${it.unitCost || 0}" onchange="updateInventoryCell('${escapeHTML(it.id)}', 'unitCost', this.value)" class="w-16 bg-obsidian border border-white/10 rounded-lg px-1.5 py-1 text-right font-mono-num text-xs text-slate-300" />
+            </td>
+            <td class="py-2 px-2 text-right whitespace-nowrap space-x-2">
+              <button onclick="openEditInventoryModal('${escapeHTML(it.id)}')" class="text-slate-400 hover:text-champagne cursor-pointer" title="Editar 1P/2P/3P">✎</button>
+              <button onclick="deleteInventoryItem('${escapeHTML(it.id)}')" class="text-slate-500 hover:text-rose-400 cursor-pointer" title="Eliminar">✕</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // MÓDULO 3: WISHLIST
+    // =========================================================================
+    function handleAddWishItem(e) {
+      e.preventDefault();
+      state.wishlist.push({
+        id: 'wish_' + Date.now(),
+        name: document.getElementById('wish-name').value.trim(),
+        priority: document.getElementById('wish-priority').value,
+        price: Number(document.getElementById('wish-price').value) || 0,
+        saved: Number(document.getElementById('wish-saved').value) || 0,
+        category: document.getElementById('wish-category').value,
+        purchased: false
+      });
+      e.target.reset();
+      playSensorySound('success');
+      saveState();
+      renderWishlist();
+      showToast('Meta agregada a Wishlist.', 'success');
+    }
+
+    function addWishSavings(id, amount) {
+      const w = state.wishlist.find(x => x.id === id);
+      if (!w) return;
+      const freeAcc = state.accountDefs.find(a => a.scope === 'free') || { id: 'efectivo' };
+      if ((state.wallets[freeAcc.id] || 0) < amount) {
+        playSensorySound('warn');
+        showToast('Saldo insuficiente en cuenta libre para apartar.', 'error');
+        return;
+      }
+      state.wallets[freeAcc.id] -= amount;
+      w.saved = (Number(w.saved) || 0) + amount;
+      state.transactions.unshift({
+        id: 'tx_' + Date.now(),
+        type: 'egreso',
+        date: new Date().toISOString().slice(0, 10),
+        amount,
+        category: 'Otros',
+        account: freeAcc.id,
+        desc: `Alcancía Wishlist: ${w.name}`,
+        itemizedTotal: 0
+      });
+      playSensorySound(w.saved >= w.price ? 'celebrate' : 'success');
+      saveState();
+      renderWishlist();
+      showToast(`Apartados ${formatMoney(amount)} para "${w.name}".`, 'success');
+    }
+
+    function markWishPurchased(id) {
+      const w = state.wishlist.find(x => x.id === id);
+      if (!w) return;
+      const freeAcc = state.accountDefs.find(a => a.scope === 'free') || { id: 'efectivo' };
+      const remaining = Math.max(0, w.price - (w.saved || 0));
+      if ((state.wallets[freeAcc.id] || 0) < remaining) {
+        playSensorySound('warn');
+        showToast(`Te faltan ${formatMoney(remaining)} en cuenta libre.`, 'error');
+        return;
+      }
+      if (remaining > 0) {
+        state.wallets[freeAcc.id] -= remaining;
+        state.transactions.unshift({
+          id: 'tx_' + Date.now(),
+          type: 'egreso',
+          date: new Date().toISOString().slice(0, 10),
+          amount: remaining,
+          category: 'Otros',
+          account: freeAcc.id,
+          desc: `Compra Wishlist: ${w.name}`,
+          itemizedTotal: 0
+        });
+      }
+      w.purchased = true;
+      w.saved = w.price;
+      playSensorySound('celebrate');
+      saveState();
+      renderWishlist();
+      showToast(`¡Meta "${w.name}" concretada!`, 'success');
+    }
+
+    function deleteWishItem(id) {
+      state.wishlist = state.wishlist.filter(x => x.id !== id);
+      playSensorySound('tick');
+      saveState();
+      renderWishlist();
+    }
+
+    function loadWishIntoSimulator(price) {
+      document.getElementById('sim-amount').value = price;
+      runWishlistSimulator();
+      playSensorySound('tick');
+    }
+
+    function runWishlistSimulator() {
+      const amount = Number(document.getElementById('sim-amount').value) || 0;
+      const n = Math.max(1, Number(document.getElementById('sim-installments').value) || 1);
+      const interest = Number(document.getElementById('sim-interest').value) || 0;
+      const totalWithInterest = amount * (1 + interest / 100);
+      const quota = totalWithInterest / n;
+
+      const freeAccIds = state.accountDefs.filter(a => a.scope === 'free').map(a => a.id);
+      const cash = freeAccIds.reduce((s, id) => s + (Number(state.wallets[id]) || 0), 0);
+      const canCash = cash >= amount;
+
+      document.getElementById('sim-result-box').innerHTML = `
+        <div class="flex justify-between">
+          <span class="text-slate-400">Cuota mensual (${n}x):</span>
+          <span class="font-mono-num font-bold text-white">${formatMoney(quota)} / mes</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">Total financiado:</span>
+          <span class="font-mono-num text-champagne">${formatMoney(totalWithInterest)}</span>
+        </div>
+        <p class="pt-1 text-[11px] ${canCash ? 'text-emerald-400' : 'text-amber-300'}">
+          ${canCash
+            ? '✓ Te alcanza al contado con tu saldo libre actual.'
+            : `⚠ Al contado te faltan ${formatMoney(amount - cash)}. En ${n} cuotas son ${formatMoney(quota)}/mes.`}
+        </p>
+      `;
+    }
+
+    function renderWishlist() {
+      runWishlistSimulator();
+      const grid = document.getElementById('wishlist-grid');
+      if (state.wishlist.length === 0) {
+        grid.innerHTML = '<div class="col-span-full card-luxury rounded-2xl p-8 text-center text-xs text-slate-500">No tenés artículos en tu Wishlist todavía.</div>';
+        return;
+      }
+
+      const restockCost = calculateRestockCost();
+      const freeAccIds = state.accountDefs.filter(a => a.scope === 'free').map(a => a.id);
+      const freeCash = Math.max(0, freeAccIds.reduce((s, id) => s + (Number(state.wallets[id]) || 0), 0) - restockCost);
+
+      grid.innerHTML = state.wishlist.map(w => {
+        const pct = w.price > 0 ? Math.min(100, Math.round(((w.saved || 0) / w.price) * 100)) : 100;
+        const missing = Math.max(0, w.price - (w.saved || 0));
+        const greenLight = !w.purchased && freeCash >= missing && restockCost === 0;
+        const advice = w.purchased
+          ? '<span class="text-emerald-400 font-semibold">✓ Adquirido</span>'
+          : greenLight
+            ? '<span class="text-emerald-400">● Luz Verde: stock cubierto y saldo libre.</span>'
+            : restockCost > 0
+              ? `<span class="text-amber-300">● Priorizá reponer inventario (${formatMoney(restockCost)}).</span>`
+              : `<span class="text-slate-400">● Faltan ${formatMoney(missing)} de ahorro libre.</span>`;
+
+        return `
+          <div class="card-luxury rounded-2xl p-5 flex flex-col justify-between space-y-4">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-white/5 text-slate-300">${escapeHTML(w.category)} · ${escapeHTML(w.priority)}</span>
+                  <h4 class="font-display text-base font-bold text-white mt-1.5">${escapeHTML(w.name)}</h4>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button onclick="loadWishIntoSimulator(${Number(w.price) || 0})" title="Simular cuotas" class="text-[11px] text-champagne hover:underline cursor-pointer">Simular</button>
+                  <button onclick="deleteWishItem('${escapeHTML(w.id)}')" class="text-slate-500 hover:text-rose-400 text-xs cursor-pointer">✕</button>
+                </div>
+              </div>
+              <div class="mt-3 flex justify-between text-xs font-mono-num">
+                <span class="text-slate-400">Ahorrado: ${formatMoney(w.saved)}</span>
+                <span class="text-champagne font-bold">Meta: ${formatMoney(w.price)}</span>
+              </div>
+              <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden mt-1.5">
+                <div class="bg-gradient-to-r from-bordo to-champagne h-full transition-all duration-300" style="width:${pct}%"></div>
+              </div>
+              <div class="mt-2.5 text-[11px]">${advice}</div>
+            </div>
+
+            ${!w.purchased ? `
+              <div class="pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+                <button onclick="addWishSavings('${escapeHTML(w.id)}', 500)" class="btn-glow-subtle px-3 py-1.5 rounded-xl text-[11px] font-semibold cursor-pointer">
+                  + $500 Alcancía
+                </button>
+                <button onclick="markWishPurchased('${escapeHTML(w.id)}')" class="btn-glow-bordo px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer">
+                  Concretar
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // PARAMETRIZACIÓN ERP MIXTO (CUENTAS, CATEGORÍAS, RECURRENTES, IA, CLAVE)
+    // =========================================================================
+    function openMasterConfigModal(tab = 'accounts') {
+      refreshDynamicSelects();
+      renderConfigAccounts();
+      renderConfigCategories();
+      renderConfigRecurring();
+      document.getElementById('cfg-gemini-key').value = state.config.geminiApiKey || '';
+      document.getElementById('cfg-whatsapp-phone').value = state.config.whatsappPhone || '';
+      document.getElementById('cfg-new-pin').value = '';
+      switchConfigTab(tab);
+      document.getElementById('modal-master-config').classList.remove('hidden');
+    }
+
+    function switchConfigTab(tab) {
+      ['accounts', 'categories', 'recurring', 'system'].forEach(t => {
+        const btn = document.getElementById(`cfgtab-${t}`);
+        const pan = document.getElementById(`cfgpanel-${t}`);
+        if (t === tab) {
+          btn.className = 'flex-1 py-1.5 px-2 rounded-lg text-xs font-bold bg-bordo text-white cursor-pointer';
+          pan.classList.remove('hidden');
+        } else {
+          btn.className = 'flex-1 py-1.5 px-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white cursor-pointer';
+          pan.classList.add('hidden');
+        }
+      });
+    }
+
+    function handleAddAccountDef(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-acc-name').value.trim();
+      const scope = document.getElementById('new-acc-scope').value;
+      if (!name) return;
+      const id = 'acc_' + Date.now();
+      state.accountDefs.push({ id, name, scope });
+      state.wallets[id] = 0;
+      document.getElementById('new-acc-name').value = '';
+      refreshDynamicSelects();
+      renderConfigAccounts();
+      renderCajapp();
+      saveState();
+      playSensorySound('success');
+      showToast(`Cuenta "${name}" creada.`, 'success');
+    }
+
+    function deleteAccountDef(id) {
+      if (state.accountDefs.length <= 1) {
+        showToast('Debe existir al menos una cuenta.', 'error');
+        return;
+      }
+      state.accountDefs = state.accountDefs.filter(a => a.id !== id);
+      refreshDynamicSelects();
+      renderConfigAccounts();
+      renderCajapp();
+      saveState();
+    }
+
+    function renderConfigAccounts() {
+      const box = document.getElementById('cfg-accounts-list');
+      box.innerHTML = state.accountDefs.map(a => `
+        <div class="flex items-center justify-between bg-obsidian border border-white/10 rounded-xl px-3 py-2 text-xs">
+          <div>
+            <span class="font-bold text-white">${escapeHTML(a.name)}</span>
+            <span class="ml-2 text-[10px] px-2 py-0.5 rounded bg-white/5 text-slate-300">${a.scope === 'food' ? 'Restringida Alimentos' : 'Uso Libre'}</span>
+          </div>
+          <button onclick="deleteAccountDef('${escapeHTML(a.id)}')" class="text-slate-500 hover:text-rose-400 cursor-pointer">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function handleAddCategoryDef(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-cat-name').value.trim();
+      const budget = Math.max(0, Number(document.getElementById('new-cat-budget').value) || 0);
+      const foodAllowed = document.getElementById('new-cat-food').checked;
+      if (!name) return;
+      const existing = state.categoryDefs.find(c => c.name.toLowerCase() === name.toLowerCase());
+      if (existing) {
+        existing.budget = budget;
+        existing.foodAllowed = foodAllowed;
+      } else {
+        state.categoryDefs.push({ name, budget, foodAllowed });
+      }
+      state.budgets[name] = budget;
+      document.getElementById('new-cat-name').value = '';
+      refreshDynamicSelects();
+      renderConfigCategories();
+      renderCajapp();
+      saveState();
+      playSensorySound('success');
+    }
+
+    function updateCategoryBudgetInline(idx, val) {
+      const cat = state.categoryDefs[idx];
+      if (!cat) return;
+      cat.budget = Math.max(0, Number(val) || 0);
+      state.budgets[cat.name] = cat.budget;
+      renderCajapp();
+      saveState();
+    }
+
+    function deleteCategoryDef(idx) {
+      if (state.categoryDefs.length <= 1) return;
+      const removed = state.categoryDefs.splice(idx, 1)[0];
+      if (removed) delete state.budgets[removed.name];
+      refreshDynamicSelects();
+      renderConfigCategories();
+      renderCajapp();
+      saveState();
+    }
+
+    function renderConfigCategories() {
+      const box = document.getElementById('cfg-categories-list');
+      box.innerHTML = state.categoryDefs.map((c, idx) => `
+        <div class="flex items-center justify-between gap-2 bg-obsidian border border-white/10 rounded-xl px-3 py-2 text-xs">
+          <div>
+            <span class="font-bold text-white">${escapeHTML(c.name)}</span>
+            <span class="ml-2 text-[10px] text-slate-400">${c.foodAllowed ? 'Admite MIDES/Tickets' : 'Solo Libre'}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="number" min="0" value="${c.budget}" onchange="updateCategoryBudgetInline(${idx}, this.value)" class="w-24 bg-cardbg border border-white/15 rounded-lg px-2 py-1 text-right font-mono-num text-xs text-white" />
+            <button onclick="deleteCategoryDef(${idx})" class="text-slate-500 hover:text-rose-400 cursor-pointer">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function handleAddRecurringRule(e) {
+      e.preventDefault();
+      const name = document.getElementById('rec-name').value.trim();
+      const type = document.getElementById('rec-type').value;
+      const amount = Number(document.getElementById('rec-amount').value) || 0;
+      const freq = document.getElementById('rec-freq').value;
+      const account = document.getElementById('rec-account').value;
+      const dayOfMonth = Math.min(31, Math.max(1, Number(document.getElementById('rec-day').value) || 5));
+      if (!name || amount <= 0) return;
+
+      state.recurringRules.push({
+        id: 'rec_' + Date.now(),
+        name,
+        type,
+        amount,
+        freq,
+        account,
+        category: type === 'ingreso' ? 'Comida' : 'Fijo',
+        dayOfMonth
+      });
+      document.getElementById('rec-name').value = '';
+      document.getElementById('rec-amount').value = '';
+      renderConfigRecurring();
+      renderCajapp();
+      saveState();
+      playSensorySound('success');
+    }
+
+    function deleteRecurringRule(id) {
+      state.recurringRules = state.recurringRules.filter(r => r.id !== id);
+      renderConfigRecurring();
+      renderCajapp();
+      saveState();
+    }
+
+    function renderConfigRecurring() {
+      const box = document.getElementById('cfg-recurring-list');
+      box.innerHTML = state.recurringRules.map(r => {
+        const acc = state.accountDefs.find(a => a.id === r.account);
+        return `
+          <div class="flex items-center justify-between gap-2 bg-obsidian border border-white/10 rounded-xl px-3 py-2 text-xs">
+            <div>
+              <span class="font-bold text-white">${escapeHTML(r.name)}</span>
+              <span class="ml-1 font-mono-num ${r.type==='ingreso'?'text-emerald-400':'text-rose-400'}">${r.type==='ingreso'?'+':'-'}${formatMoney(r.amount)}</span>
+              <span class="block text-[10px] text-slate-400">${escapeHTML(r.freq)} · Día ${r.dayOfMonth} · ${escapeHTML(acc ? acc.name : r.account)}</span>
+            </div>
+            <button onclick="deleteRecurringRule('${escapeHTML(r.id)}')" class="text-slate-500 hover:text-rose-400 cursor-pointer">✕</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function handleSaveSystemSettings(e) {
+      e.preventDefault();
+      state.config.geminiApiKey = document.getElementById('cfg-gemini-key').value.trim();
+      state.config.whatsappPhone = document.getElementById('cfg-whatsapp-phone').value.replace(/\D/g, '');
+      const newPin = document.getElementById('cfg-new-pin').value.trim();
+
+      if (newPin.length >= 4) {
+        await saveEncryptedVault(newPin);
+        showToast('Configuración IA y nueva clave guardadas.', 'success');
+      } else {
+        saveState();
+        showToast('Configuración de IA y sistema guardada.', 'success');
+      }
+      playSensorySound('success');
+      closeModal('modal-master-config');
+    }
+
+    // =========================================================================
+    // SINCRONIZACIÓN BLINDADA CON GOOGLE DRIVE (MERGE POR ID)
+    // =========================================================================
+    function mergeArrayById(localArr = [], cloudArr = []) {
+      const map = new Map();
+      cloudArr.forEach(item => { if (item && item.id) map.set(item.id, item); });
+      localArr.forEach(item => { if (item && item.id) map.set(item.id, item); });
+      return Array.from(map.values());
+    }
+
+    function updateSyncBadge(status, label) {
+      const dot = document.getElementById('sync-dot');
+      const lbl = document.getElementById('sync-label');
+      if (!dot || !lbl) return;
+      lbl.textContent = label;
+      dot.className = 'w-2 h-2 rounded-full ' + (
+        status === 'ok' ? 'bg-emerald-400' :
+        status === 'saving' ? 'bg-amber-400 animate-pulse' :
+        status === 'err' ? 'bg-rose-500' : 'bg-slate-500'
+      );
+    }
+
+    function openDriveModal() {
+      document.getElementById('drive-webhook-url').value = state.config.driveWebhookUrl || '';
+      document.getElementById('drive-api-pin').value = state.config.driveApiPin || '6991';
+      document.getElementById('modal-drive').classList.remove('hidden');
+    }
+
+    async function saveDriveConfigAndPull() {
+      state.config.driveWebhookUrl = document.getElementById('drive-webhook-url').value.trim();
+      state.config.driveApiPin = document.getElementById('drive-api-pin').value.trim() || '6991';
+      await saveEncryptedVault();
+      if (state.config.driveWebhookUrl) {
+        await pullFromGoogleDrive(true);
+        await pushToGoogleDrive(false);
+      } else {
+        showToast('URL limpiada.', 'info');
+      }
+    }
+
+    async function pullFromGoogleDrive(manual = false) {
+      const url = state.config.driveWebhookUrl;
+      const pin = state.config.driveApiPin || '6991';
+      if (!url) return;
+      updateSyncBadge('saving', 'Sincronizando...');
+      try {
+        const res = await fetch(`${url}?pin=${encodeURIComponent(pin)}&t=${Date.now()}`, {
+          method: 'GET',
+          redirect: 'follow'
+        });
+        const json = await res.json();
+        if (json.ok && json.data) {
+          const cloud = json.data;
+          const cloudNewer = (cloud.updatedAt || 0) > (state.updatedAt || 0);
+
+          // Fusión inteligente por ID para nunca perder movimientos cargados offline
+          const mergedTransactions = mergeArrayById(state.transactions, cloud.transactions)
+            .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+          const mergedInventory = mergeArrayById(state.inventory, cloud.inventory);
+          const mergedDebts = mergeArrayById(state.debts, cloud.debts);
+          const mergedWishlist = mergeArrayById(state.wishlist, cloud.wishlist);
+
+          const baseData = (manual || cloudNewer) ? cloud : state;
+          migrateLoadedState({
+            ...baseData,
+            wallets: cloudNewer ? cloud.wallets : state.wallets,
+            transactions: mergedTransactions,
+            inventory: mergedInventory,
+            debts: mergedDebts,
+            wishlist: mergedWishlist,
+            config: {
+              ...state.config,
+              ...(cloud.config || {}),
+              driveWebhookUrl: url,
+              driveApiPin: pin,
+              geminiApiKey: state.config.geminiApiKey || (cloud.config && cloud.config.geminiApiKey) || ''
+            }
+          });
+
+          await saveEncryptedVault();
+          refreshDynamicSelects();
+          switchModule(activeModule);
+          evaluateSmartAlerts();
+          updateSyncBadge('ok', 'Drive: Sincronizado');
+          if (manual) {
+            playSensorySound('success');
+            showToast('✓ Datos fusionados desde Google Drive.', 'success');
+          }
+        } else {
+          updateSyncBadge('ok', 'Drive: Conectado');
+          if (manual && json.error) showToast(`Respuesta de Drive: ${json.error}`, 'error');
+        }
+      } catch (e) {
+        updateSyncBadge('err', 'Drive: Offline');
+        if (manual) showToast('No se pudo leer Google Drive. Verificá conexión o permisos del script.', 'error');
+      }
+    }
+
+    async function pushToGoogleDrive(manual = false) {
+      const url = state.config.driveWebhookUrl;
+      const pin = state.config.driveApiPin || '6991';
+      if (!url) {
+        if (manual) showToast('Configurá primero la URL de Google Apps Script.', 'error');
+        return;
+      }
+      updateSyncBadge('saving', 'Subiendo...');
+      try {
+        // Omitir geminiApiKey en el respaldo en nube por seguridad
+        const safeSnapshot = JSON.parse(JSON.stringify(state));
+        if (safeSnapshot.config) safeSnapshot.config.geminiApiKey = '';
+
+        const res = await fetch(url, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ pin, data: safeSnapshot })
+        });
+        const text = await res.text();
+        let json = null;
+        try { json = JSON.parse(text); } catch (_) {}
+
+        if (json && json.ok === false) {
+          updateSyncBadge('err', 'Drive: Error PIN');
+          showToast(`Error en Google Drive: ${json.error || 'PIN inválido'}`, 'error');
+          return;
+        }
+        updateSyncBadge('ok', 'Drive: Sincronizado');
+        if (manual) {
+          playSensorySound('success');
+          showToast('✓ Sincronizado con Google Sheets ERPERSONAL.', 'success');
+        }
+      } catch (e) {
+        updateSyncBadge('err', 'Drive: Error Red');
+        if (manual) showToast('Error de red al subir a Drive.', 'error');
+      }
+    }
+
+    function copyMobileLinkedUrl() {
+      const url = state.config.driveWebhookUrl;
+      const pin = state.config.driveApiPin || '6991';
+      if (!url) {
+        showToast('Primero pegá y guardá la URL de Google Apps Script.', 'error');
+        return;
+      }
+      const base = window.location.origin + window.location.pathname;
+      const linked = `${base}?driveUrl=${encodeURIComponent(url)}&drivePin=${encodeURIComponent(pin)}`;
+      if (fallbackCopyText(linked)) {
+        playSensorySound('success');
+        showToast('Link auto-vinculado copiado para abrir en el celular.', 'success');
+      }
+    }
+
+    function copyAppsScriptCode() {
+      if (fallbackCopyText(GOOGLE_APPS_SCRIPT_TEMPLATE)) {
+        playSensorySound('success');
+        showToast('Código Apps Script optimizado copiado.', 'success');
+      }
+    }
+
+    function exportJSONBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `ERPersonal_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    }
+
+    function importJSONBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          migrateLoadedState(parsed);
+          refreshDynamicSelects();
+          saveState();
+          switchModule(activeModule);
+          closeModal('modal-drive');
+          playSensorySound('celebrate');
+          showToast('Respaldo JSON restaurado.', 'success');
+        } catch (err) {
+          showToast('Archivo JSON inválido.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // CONFIGURACIÓN PWA (DATA URI MANIFEST + ÍCONO VECTORIAL)
+    // =========================================================================
+    let deferredInstallPrompt = null;
+
+    function initPWAFeatures() {
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+        <defs>
+          <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#800020"/>
+            <stop offset="100%" stop-color="#121216"/>
+          </linearGradient>
+        </defs>
+        <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+        <rect x="20" y="20" width="472" height="472" rx="96" fill="none" stroke="#e2c792" stroke-opacity="0.45" stroke-width="8"/>
+        <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="195" fill="#e2c792" letter-spacing="4">ER</text>
+        <text x="50%" y="76%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="42" fill="#ffffff" letter-spacing="8">PERSONAL</text>
+      </svg>`;
+
+      const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+      const appleIcon = document.getElementById('pwa-apple-icon');
+      if (appleIcon) appleIcon.href = iconUrl;
+
+      const manifestObj = {
+        name: 'ERPersonal · Suite ERP Mixta & Finanzas',
+        short_name: 'ERPersonal',
+        description: 'ERP Mixto personal de finanzas, stock ideal y metas.',
+        start_url: window.location.href,
+        display: 'standalone',
+        orientation: 'any',
+        background_color: '#09090b',
+        theme_color: '#800020',
+        icons: [
+          { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+          { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+        ]
+      };
+
+      try {
+        const manifestDataUri = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
+        const manifestLink = document.getElementById('pwa-manifest-link');
+        if (manifestLink) manifestLink.href = manifestDataUri;
+      } catch (e) {}
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById('btn-install-pwa');
+      if (btn) {
+        btn.classList.remove('hidden');
+        btn.classList.add('flex');
+      }
+    });
+
+    async function triggerInstallPWA() {
+      if (!deferredInstallPrompt) {
+        showToast('En Chrome tocá el menú (⋮) → "Instalar aplicación" o "Agregar a pantalla principal".', 'info');
+        return;
+      }
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        const btn = document.getElementById('btn-install-pwa');
+        if (btn) btn.classList.add('hidden');
+        playSensorySound('celebrate');
+        showToast('¡ERPersonal instalada como aplicación!', 'success');
+      }
+      deferredInstallPrompt = null;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initPWAFeatures();
+      initLockScreen();
+    });
+  </script>
+</body>
+</html>
